@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 /**
  * Does this Bash command write a file, and where.
  *
@@ -12,9 +14,9 @@
  * falls back to the session's cwd, or to the directory a leading `cd` moves into, including
  * `cd $DIR` when the same command assigned `DIR` a literal first.
  *
- * What it does not catch, deliberately: a path built from a variable inside a script, a
- * write inside a process substitution, and anything an interpreter does that does not look
- * like a write.
+ * What it does not catch, deliberately: a path built from a variable the command did not
+ * set itself, a write inside a process substitution, and anything an interpreter does that
+ * does not look like a write.
  * The cost of a miss is one unguarded edit. The cost of over-reaching is a guard that denies
  * a read-only command, which is how a guard gets turned off.
  */
@@ -31,9 +33,12 @@ const TEE = /\btee\s+(?:-a\s+)?(?:'([^']+)'|"([^"]+)"|([^\s'"|&;()-][^\s'"|&;()]
 /** In-place edits name their file last, after the script. */
 const SED_IN_PLACE = /\bsed\b[^|;&]*?\s-i[^|;&]*?\s(?:'([^']+)'|"([^"]+)"|([^\s'"|&;()]+))\s*$/gm
 
-/** A heredoc into an interpreter. The written path is inside the body, not in the command. */
+/**
+ * A heredoc into an interpreter. The written path is inside the body, not in the command.
+ * Not after a dot or a dash, or `cat > check.sh <<EOF` reads as a heredoc into `sh`.
+ */
 const INTERPRETER_HEREDOC =
-	/\b(?:python3?|node|ruby|perl|php|sh|bash|zsh)\b[^|;&\n]*<<-?\s*['"]?(\w+)/
+	/(?<![.-])\b(?:python3?|node|ruby|perl|php|sh|bash|zsh)\b[^|;&\n]*<<-?\s*['"]?(\w+)/
 
 /**
  * Without one of these in its body, a script is treated as read-only. The redirect arm needs
@@ -53,6 +58,21 @@ const BODY_ABSOLUTE_TARGET =
 
 /** /dev/null and an unexpanded variable are not files a guard has anything to say about. */
 const isRealTarget = (p) => Boolean(p) && !p.startsWith('/dev/') && !p.startsWith('$')
+
+/** `S=/tmp/x;` or `S=/tmp/x &&` on its own, not `S=x cmd`, which scopes it to one command. */
+const ASSIGNMENT =
+	/(?:^|[;&|\n])\s*(?:export\s+)?([A-Za-z_]\w*)=(?:'([^']*)'|"([^"$`]*)"|([^\s;&|'"$`]+))(?=\s*(?:&&|;|\n|$))/g
+
+/** Variables the command sets for itself, so `cat > $S/f` can name the file it writes. */
+function assignments(code) {
+	const vars = new Map()
+	for (const m of code.matchAll(ASSIGNMENT)) vars.set(m[1], m[2] ?? m[3] ?? m[4])
+	return vars
+}
+
+/** A leading `$NAME` or `${NAME}` the command set itself. Anything else stays unexpanded. */
+const expand = (p, vars) =>
+	p?.replace(/^\$\{?(\w+)\}?/, (whole, name) => (vars.has(name) ? vars.get(name) : whole))
 
 /**
  * The code around the heredoc bodies, and the bodies by delimiter. Only the code is scanned
@@ -77,43 +97,40 @@ function splitHeredocs(cmd) {
 }
 
 /**
- * The directory a command moves into before it writes: `cd dir && ...` or `cd dir; ...`.
- * Relative write targets resolve against it, not against the session's cwd, or a scratch
- * write after `cd` is reported against whatever repo the session started in.
+ * The directory a command has moved into by the time it writes: every `cd dir &&` or
+ * `cd dir;` in the command, not only a leading one, joined in order. Relative write targets
+ * resolve against it, not against the session's cwd, or a write after
+ * `git worktree add tree/x && cd tree/x` is reported against the main checkout. A `cd` to a
+ * variable the command did not set leaves the directory unknown.
  */
-export function leadingDir(cmd) {
-	let rest = cmd ?? ''
-	const vars = new Map()
-	for (;;) {
-		const a = rest.match(
-			/^\s*(?:export\s+)?([A-Za-z_]\w*)=(?:'([^']*)'|"([^"$`]*)"|([^\s;&|'"$`]+))\s*(?:&&|;)/,
-		)
-		if (!a) break
-		vars.set(a[1], a[2] ?? a[3] ?? a[4])
-		rest = rest.slice(a[0].length)
+export function writeDir(cmd) {
+	const { code } = splitHeredocs(cmd ?? '')
+	const vars = assignments(code)
+	let dir = null
+	const CD = /(?:^|&&|;|\n)\s*cd\s+(?:'([^']+)'|"([^"]+)"|([^\s;&|'"]+))\s*(?=&&|;|\n)/g
+	for (const m of code.matchAll(CD)) {
+		const next = expand(m[1] ?? m[2] ?? m[3], vars)
+		if (next.startsWith('$')) return null
+		dir = dir && !/^[/~]/.test(next) ? path.join(dir, next) : next
 	}
-	const m = rest.match(/^\s*cd\s+(?:'([^']+)'|"([^"]+)"|([^\s;&|'"]+))\s*(?:&&|;)/)
-	const dir = m && (m[1] ?? m[2] ?? m[3])
-	if (!dir) return null
-	if (!dir.startsWith('$')) return dir
-	const named = dir.match(/^\$(?:\{(\w+)\}|(\w+))$/)
-	return (named && vars.get(named[1] ?? named[2])) || null
+	return dir
 }
 
 export function bashWrites(cmd) {
 	if (!cmd) return { writes: false, paths: [] }
 
 	const { code, bodies } = splitHeredocs(cmd)
+	const vars = assignments(code)
 	const paths = []
 	for (const m of blankQuoted(code).matchAll(/(?<![0-9&])>>?(?!&)/g)) {
 		REDIRECT.lastIndex = m.index
 		const hit = REDIRECT.exec(code)
-		const target = hit && (hit[1] ?? hit[2] ?? hit[3])
+		const target = expand(hit && (hit[1] ?? hit[2] ?? hit[3]), vars)
 		if (isRealTarget(target)) paths.push(target)
 	}
 	for (const re of [TEE, SED_IN_PLACE]) {
 		for (const m of code.matchAll(re)) {
-			const target = m[1] ?? m[2] ?? m[3]
+			const target = expand(m[1] ?? m[2] ?? m[3], vars)
 			if (isRealTarget(target)) paths.push(target)
 		}
 	}
