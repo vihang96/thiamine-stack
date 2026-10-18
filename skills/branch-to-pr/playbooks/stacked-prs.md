@@ -86,8 +86,8 @@ commit normally and resolve the conflicts by hand.
 
    Split at rollback boundaries: each piece is something you would revert on its own. One
    piece per lane, per ticket, or per build step is a different cut, and it produces upper
-   pull requests that rewrite the lower ones and more review surfaces than the reviewers
-   have. Every extra piece adds another review setup, another merge gate, and another squash
+   pull requests that rewrite the lower ones, migrations repeated across the stack, and
+   more review surfaces than the reviewers have. Every extra piece adds another review setup, another merge gate, and another squash
    re-sync.
 
    Cut completed work from the final implementation rather than replaying development
