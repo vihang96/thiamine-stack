@@ -18,6 +18,9 @@ Prompts that must load this skill, and near-misses that must not.
 - address the review comments on my PR
 - my colleague reviewed the design doc, address their comments
 - is this ready for approval
+- help me get this PR ready, it has been a while since anyone touched it
+- make it green
+- fold the follow-up into the parent PR and take it out of draft
 - split this into a stack, it is too big to review at once
 - what is blocking the stack
 
