@@ -216,6 +216,10 @@ test('writeDir reads the directory a command has moved into', () => {
 	assert.equal(writeDir('SP=/tmp/scratch; cd $SP && cat > b.md <<E\nx\nE'), '/tmp/scratch')
 	assert.equal(writeDir('export S="/tmp/s" && cd "${S}"; touch f'), '/tmp/s')
 	assert.equal(writeDir('S=$(mktemp -d); cd $S && touch f'), null)
+	assert.equal(writeDir('D=/tmp/x; mkdir -p $D && cd $D && cat > f <<E\nx\nE'), '/tmp/x')
+	assert.equal(writeDir('D="/tmp/a b" && cd "${D}/sub"; touch f'), '/tmp/a b/sub')
+	assert.equal(writeDir('D=$HOME/x; cd $D && touch f'), null)
+	assert.equal(writeDir('D=/tmp/x; cd $E && touch f'), null)
 })
 
 test('branch guard resolves a write after a leading cd against that directory', () => {
@@ -236,6 +240,14 @@ test('branch guard resolves a write after a leading cd against that directory', 
 		session_id: 'cd-to-main',
 	})
 	assert.equal(decisionOf(fromScratch), 'deny', 'and a write after cd into a repo on main is caught')
+
+	const viaVariable = runHook('pre-edit-branch-guard.mjs', {
+		tool_name: 'Bash',
+		tool_input: { command: `D=${scratch}/out; mkdir -p $D && cd $D && ${HEREDOC_WRITE}` },
+		cwd: onMain,
+		session_id: 'cd-via-variable',
+	})
+	assert.equal(viaVariable, '', 'a scratch directory named through a variable is resolved too')
 })
 
 test('branch guard denies once per repo per session, whatever directory the session is in', () => {
