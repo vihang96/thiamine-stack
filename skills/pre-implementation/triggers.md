@@ -9,6 +9,7 @@ Prompts that must load this skill, and near-misses that must not.
 - how does the guide approval flow work
 - can the feature flag be rolled out to a percentage of users
 - are uploaded videos shareable the same way records are
+- does the feature we launched support weekly timelines
 - we need to migrate off the old exception schema
 - plan this out, it touches three repos
 - users are reporting duplicate notifications, figure out why
