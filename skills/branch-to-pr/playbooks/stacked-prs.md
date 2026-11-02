@@ -84,11 +84,17 @@ commit normally and resolve the conflicts by hand.
    is above it unfinished, so it cannot depend on a later piece to be correct. If the bottom
    only makes sense once the top exists, the change is split at the wrong seam.
 
-   Split at rollback boundaries, not in build order. A stack cut in build order makes the
-   reviewer read code that a later piece deletes. When a large share of one piece is gone by
-   the top of the stack, rebuild the stack from the final code, and cut it into as few
-   pieces as there are things you would roll back separately. Every extra piece adds
-   another review setup, another merge gate, and another squash re-sync.
+   Split at rollback boundaries: each piece is something you would revert on its own. One
+   piece per lane, per ticket, or per build step is a different cut, and it produces upper
+   pull requests that rewrite the lower ones and more review surfaces than the reviewers
+   have. Every extra piece adds another review setup, another merge gate, and another squash
+   re-sync.
+
+   Cut completed work from the final implementation rather than replaying development
+   history. Read each child diff against its parent and compare it with the final tree. If
+   a child replaces or deletes code just added below it, move the final version into the
+   owning pull request or combine the pieces. Keep an intermediate form only when it has an
+   independent purpose, and state that purpose in its description.
 
 2. **Say what the stack is, in every description.** Number them and link the parent. A
    reviewer looking at the third pull request cannot tell what is already reviewed below it.
