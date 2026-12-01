@@ -24,6 +24,11 @@ required code change, and to stop treating any of them as optional.
    When in doubt, ask. Skipping a style nit is cheap. Skipping a real data or auth bug is
    not, and the two do not look different at a glance.
 
+   Before deferring a fix to preserve an approval, check the repository's branch protection
+   and rulesets for approval dismissal on new commits. Do not infer that policy from the
+   presence of an approval. If the policy cannot be read, report it as unknown rather than
+   treating dismissal as a reason to defer.
+
 3. Verify before dismissing. A claim that a test does not cover something is cheap to
    check by running the test. A claim about behavior is cheap to check by exercising it.
    Dismissing on reasoning alone is how a real finding gets closed with a confident reply.
@@ -42,6 +47,9 @@ required code change, and to stop treating any of them as optional.
 6. Push the fixes, then return to `playbooks/drive-ci-green.md`. Every fix restarts the
    checks, and this loop runs until the reviewer approves. Expect several rounds and do
    not treat the second one as failure.
+
+   Re-read the pull request's review decision after pushing and report whether approval
+   changed. A retained approval does not establish that the new commits were reviewed.
 
 **Reply:** a table of thread, verdict, and what you did, grouped by repo. Name every thread
 you dismissed and why, since that is where a mistake hides. Say which threads you left open
