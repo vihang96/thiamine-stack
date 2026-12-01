@@ -4,6 +4,8 @@ Prompts that must load this skill, and near-misses that must not.
 
 ## Should fire
 
+- implement the bug found in this audit, no other active session is known
+- fix this ticket, first check whether an open PR already addresses the same behavior
 - I have another session running on this repo, is it safe to start this here
 - can I start this now or will it clash with what is already going on
 - what is everyone else working on in this workspace right now
