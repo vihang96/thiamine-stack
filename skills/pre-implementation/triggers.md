@@ -7,6 +7,9 @@ Prompts that must load this skill, and near-misses that must not.
 - add a retention policy to workspaces
 - this endpoint is slow, make it faster
 - how does the guide approval flow work
+- can the feature flag be rolled out to a percentage of users
+- are uploaded videos shareable the same way records are
+- does the feature we launched support weekly timelines
 - we need to migrate off the old exception schema
 - plan this out, it touches three repos
 - users are reporting duplicate notifications, figure out why
@@ -17,6 +20,9 @@ Prompts that must load this skill, and near-misses that must not.
 - is this safe to change, it is called from everywhere
 - this page takes four seconds to load, fix it
 - reduce the memory this worker uses
+- CI keeps timing out on the server tests, what can we improve
+- why is lint taking this long and using so much memory
+- the agent test suite takes hours, that is unacceptable
 - how do we reproduce this ticket locally
 - it happens in prod but the test passes locally, figure out why
 - does the existing suite cover these two bugs

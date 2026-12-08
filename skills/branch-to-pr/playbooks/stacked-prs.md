@@ -4,6 +4,13 @@
 change too large to review in one piece, and for a follow-up that depends on work still in
 review.
 
+**Name what the split buys before making it.** A separate rollback boundary or deploy window
+is worth a second pull request only if it is real. Check that the pieces deploy apart, and
+check how the migration runner applies pending migrations. Do not assume either.
+A small follow-up whose risk the repo has already accepted elsewhere belongs in the parent.
+Generated files, such as a migration's schema snapshot, repeat in every piece, and the
+reviewer reads each copy. When the case is close, propose one pull request and offer the split.
+
 Check for the tool before doing this by hand:
 
 ```sh
@@ -51,11 +58,43 @@ A pull request opened against the default branch by mistake shows every commit f
 ancestor. An enormous diff on the third pull request in a chain is that mistake, not a
 large change.
 
+## When a parent is squash-merged
+
+A squash merge puts the parent's content on the default branch as one new commit that
+shares no history with the parent's commits. Every child still carries those commits, so
+GitHub reports the child as conflicting even where the content is identical, and the next
+parent to land does it again one level up. "All mergeable" holds only until the next
+squash.
+
+Re-sync each child after every parent lands, without a force push:
+
+```sh
+git merge <parent-tip>                         # the child must hold the parent's final commits
+git diff --quiet <parent-tip> <squash-commit>  # the squash added nothing the parent tip lacked
+git merge -s ours <squash-commit>              # record it as merged, since the child has it
+git merge origin/<default>                     # then whatever landed after it
+```
+
+If the `git diff` reports a difference, the parent changed during merge, so merge the squash
+commit normally and resolve the conflicts by hand.
+
 ## Rules that hold either way
 
 1. **Keep each piece landable on its own.** The bottom merges first and lives with whatever
    is above it unfinished, so it cannot depend on a later piece to be correct. If the bottom
    only makes sense once the top exists, the change is split at the wrong seam.
+
+   Split at rollback boundaries: each piece is something you would revert on its own. One
+   piece per lane, per ticket, or per build step is a different cut, and it produces upper
+   pull requests that rewrite the lower ones, migrations repeated across the stack, and
+   more pull requests than the reviewers can get through. Every extra piece adds another
+   review, another merge gate, and another squash re-sync.
+
+   Cut completed work from the final implementation rather than replaying development
+   history. Read each child diff against its parent and compare it with the final tree. If
+   a child replaces or deletes code just added below it, move the final version into the
+   owning pull request or combine the pieces. Keep an intermediate form only when it has an
+   independent purpose, and state that purpose in its description.
 
 2. **Say what the stack is, in every description.** Number them and link the parent. A
    reviewer looking at the third pull request cannot tell what is already reviewed below it.
@@ -71,6 +110,12 @@ large change.
 
 5. **Land bottom first, one at a time.** GitHub retargets a child's base when its parent
    merges. Confirm the retarget landed before touching the child rather than assuming it.
+
+6. **Close a child before folding it into its parent.** Pushing the child's commits onto the
+   parent's branch makes GitHub mark the child merged, not closed, and its branch may be
+   deleted with it. `gh pr close` then fails, and the list shows a merge that never reached
+   the default branch on its own. Close it with a comment pointing at the parent, then
+   fast-forward or cherry-pick.
 
 **Reply:** the stack bottom first, from `gh stack view --short` or
 `sh scripts/pr-status.sh --stack <top-branch>`, whichever the repo supports. Name the
