@@ -11,6 +11,11 @@ Check the floor in `SKILL.md` first. A small, reversible, one-concern diff gets 
    both a range diff and a working tree exist, review both and say so, because the half you
    skip is where the unfinished part lives.
 
+   On every rereview, fetch the current head and base, then reassess the full PR diff against
+   that base. Comparing with the previously reviewed head helps locate new changes, but
+   does not replace reviewing the whole PR. Recheck earlier findings against the current
+   code and look for defects beyond the fixes. Report the head and base you reviewed.
+
 2. Take a focus if you were given one. "Check the error handling in the new API", "look at
    the payment flow". A focus raises the depth on that area and lowers it everywhere else;
    it does not narrow the scope, because a blocking defect outside the focus still blocks.
