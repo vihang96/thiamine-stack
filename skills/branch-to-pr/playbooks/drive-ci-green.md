@@ -31,6 +31,21 @@ Merging is the human's, after approval. This playbook ends at green, not at land
    or a missing secret, is still worth naming, but it is not yours to paper over with a
    retry.
 
+   If `gh api` reports that the job log contains terminal escape sequences, a redirected
+   file may contain only that guard message. Fetch with `--allow-escape-sequences` and
+   strip the escapes before displaying the log. Set `owner`, `repo`, `job`, and `log` from
+   the failing check and the local destination:
+
+   ```sh
+   set -o pipefail
+   gh api --allow-escape-sequences "repos/$owner/$repo/actions/jobs/$job/logs" |
+     node --input-type=module -e 'import {readFileSync} from "node:fs"; import {stripVTControlCharacters} from "node:util"; process.stdout.write(stripVTControlCharacters(readFileSync(0, "utf8")))' > "$log"
+   ```
+
+   Check that the saved file contains the failing step's output, rather than the guard
+   message or an empty response. A successful download command alone does not prove that
+   you read the job log.
+
 3. Push a fix as its own commit rather than amending, while the PR is under review. A
    force push invalidates what a reviewer has already read, and rereading a whole diff to
    find your one fix is the most expensive thing you can ask of them.
