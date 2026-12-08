@@ -36,7 +36,7 @@ a change that spans services, and for adding a repo to a change already in progr
    reads as a problem with your change. Check the repo's own notes before assuming the
    worktree is ready.
 
-   Install dependencies in the worktree; do not link or copy another checkout's. A package
+   Install dependencies in the worktree. Do not link or copy another checkout's. A package
    manager's workspace links are relative, so a borrowed `node_modules` resolves the repo's
    own packages to the other checkout's code, and nested installs are missing. A worktree
    with no install at all fails just as quietly: module lookup walks up out of `tree/` into
@@ -54,9 +54,10 @@ a change that spans services, and for adding a repo to a change already in progr
    Run that command inside the worktree, and scope anything you run from the main checkout.
    A worktree here is a directory inside the repo, so a recursive glob or a hand-rolled walk
    rooted at the repo top also walks the other branches. A test run counted that way passes
-   partly on a branch nobody is working on. Do not assume `tree/` is ignored: confirm it is
-   in `.gitignore`, and that each linter, formatter, and test runner excludes it, using the
-   tool's own ignore query, since several read their own config rather than `.gitignore`.
+   partly on a branch nobody is working on. Do not assume `tree/` is ignored. Confirm that
+   `.gitignore` lists it, and that each linter, formatter, and test runner excludes it. Ask
+   each tool with its own ignore query, because several read their own config instead of
+   `.gitignore`.
    A linter run from the main checkout that walks every worktree runs out of memory, and
    nobody measuring inside a worktree sees it. `node --test`, `find`, and anything you write
    ignore nothing. Anchor the pattern per source directory, and check the count is the one

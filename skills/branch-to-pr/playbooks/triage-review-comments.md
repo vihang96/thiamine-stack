@@ -33,7 +33,7 @@ required code change, and to stop treating any of them as optional.
    | --- | --- | --- |
    | `fix` | a correctness, security, data loss, auth, migration, race, or shipped-behavior problem that you have seen happen or can trigger | fix it in the repo that owns it, reply with the commit SHA, resolve the thread |
    | `dismiss` | the current code already answers it, or it asks for something the change deliberately does not do | reply with the specific reason, resolve the thread |
-   | `ask` | novel, high severity, or ambiguous, and guessing would be a coin flip; or the remedy would reverse a decision the owner already made | ask the reviewer or the user, and leave it open |
+   | `ask` | novel, high severity, or ambiguous, and guessing would be a coin flip. Also when the remedy would reverse a decision the owner already made | ask the reviewer or the user, and leave it open |
 
    Judge the concern and the proposed remedy separately. A reviewer's facts can all be true
    of today's code while the remedy undoes what the change is for, and that is how a design
@@ -87,5 +87,6 @@ required code change, and to stop treating any of them as optional.
    not treat the second one as failure.
 
 **Reply:** a table of thread, verdict, observed or hypothetical, and what you did, grouped
-by repo. Name every thread you dismissed and why, since that is where a mistake hides. Say which threads you left open
+by repo. Name every thread you dismissed and why, since that is where a mistake hides.
+Say which threads you left open
 and what you need to close them.

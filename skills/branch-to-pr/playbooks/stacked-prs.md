@@ -5,11 +5,11 @@ change too large to review in one piece, and for a follow-up that depends on wor
 review.
 
 **Name what the split buys before making it.** A separate rollback boundary or deploy window
-is worth a second pull request only if it is real: check that the pieces actually deploy
-apart, and how the migration runner applies pending migrations, rather than assuming either.
+is worth a second pull request only if it is real. Check that the pieces deploy apart, and
+check how the migration runner applies pending migrations. Do not assume either.
 A small follow-up whose risk the repo has already accepted elsewhere belongs in the parent.
-Generated files repeat per piece, such as a migration's schema snapshot, so price them in
-review noise. When the case is close, propose one pull request and offer the split.
+Generated files, such as a migration's schema snapshot, repeat in every piece, and the
+reviewer reads each copy. When the case is close, propose one pull request and offer the split.
 
 Check for the tool before doing this by hand:
 
@@ -71,7 +71,7 @@ Re-sync each child after every parent lands, without a force push:
 ```sh
 git merge <parent-tip>                         # the child must hold the parent's final commits
 git diff --quiet <parent-tip> <squash-commit>  # the squash added nothing the parent tip lacked
-git merge -s ours <squash-commit>              # record it as merged; the child already has it
+git merge -s ours <squash-commit>              # record it as merged, since the child has it
 git merge origin/<default>                     # then whatever landed after it
 ```
 
@@ -87,8 +87,8 @@ commit normally and resolve the conflicts by hand.
    Split at rollback boundaries: each piece is something you would revert on its own. One
    piece per lane, per ticket, or per build step is a different cut, and it produces upper
    pull requests that rewrite the lower ones, migrations repeated across the stack, and
-   more review surfaces than the reviewers have. Every extra piece adds another review setup, another merge gate, and another squash
-   re-sync.
+   more pull requests than the reviewers can get through. Every extra piece adds another
+   review, another merge gate, and another squash re-sync.
 
    Cut completed work from the final implementation rather than replaying development
    history. Read each child diff against its parent and compare it with the final tree. If
