@@ -52,6 +52,29 @@ artifacts rather than from a transcript. Knowledge in, versus claims out.
 
 ## Procedure
 
+### 0. Start from the passes still waiting for review
+
+A pass that has not merged is still the latest word on what the stack is about to learn.
+Read the open ones before mining anything:
+
+```sh
+gh pr list --state open --label reflect-pass --json number,headRefName,body
+```
+
+- **Extend an open pass rather than opening a second.** Check out its branch, add the new
+  rows as commits, and rewrite its body. Two open passes edit the same playbooks, so they
+  conflict, and the reviewer cannot approve either without reading both.
+- **Bound the window from the newest `Reflect-Pass:` trailer on the default branch or on
+  the open pass's branch**, whichever is later (step 7). If you count only the default
+  branch, the new pass re-reads every session that the unmerged pass already mined.
+- **A finding that matches a pending row is not new.** Add it to that row as another
+  occurrence. A new row in different words would leave the reviewer to work out that two
+  rows are the same lesson.
+
+Without this step, review falls behind the passes. Each new pass starts from the last merged
+one, re-proposes the same lessons in new words, and adds another conflicting pull request
+to a queue nobody can clear.
+
 ### 1. Gather the record, cheapest first
 
 The build log is pre-digested and small. Read it before touching a transcript:
@@ -120,6 +143,8 @@ Four more filters, each of which kills findings that pass recurrence:
   nobody re-runs is a claim, so make it a check" is.
 - **Decision-changing.** A future agent does something *different*, not merely reads more.
   Text that would not have changed this session's outcome will not change the next one's.
+- **Already pending.** A row in an open pass (step 0) or an open `reflect-backlog` issue
+  already holds it. Add the occurrence there.
 - **Already covered.** Read the target artifact before accepting an edit to it. If the
   guidance is already there and clear, the problem was execution, and a second copy weakens
   both. If it is there but buried or easy to skip, accept it as a **placement or wording**
@@ -147,6 +172,7 @@ there is:
 | A machine could decide it, but building that is its own project | the backlog, with the mechanism named |
 | It is true of one repo | that repo's `AGENTS.md` |
 | It is true of the user, not the work | memory, via `continual-learning` |
+| How the user likes to work, and it recurs | their `<handle>-mode` skill, via `capture-preferences` |
 | It happened once | nothing |
 
 The description row is the one most often missed, because it leaves no trace. A skill that
@@ -180,7 +206,8 @@ description. Say whether each item is new or an edit.
 ### 6. Present the stack's edits, apply the repo's own
 
 Three lists, and the user approves row by row. One sentence per cell, readable in five
-seconds.
+seconds. Finding nothing new is a valid result. Report it in the open pass's body, or report
+no pass at all.
 
 ```
 ## Accepted
@@ -205,18 +232,29 @@ a local skill, write it. Its reach is that repo, the diff is reviewed there like
 change, and holding it for a yes hands the work back to whoever delegated it. Present it in
 the same three lists, then say what you wrote. `rules/why/asking.md` draws the line.
 
-Backlog items are filed rather than approved; they are not edits.
+Backlog items are filed rather than approved; they are not edits. File each one as an issue
+labelled `reflect-backlog`. First search the open ones for the same pattern, and add the
+new occurrence to a match instead of filing a second issue. Link the issues from the
+Backlog table. A table in a pull request body disappears when the pull request closes, so
+the next pass files the same item again. An issue collects occurrences, and the count it
+builds up is what tells you when the mechanism is worth building.
+
+A preference that recurs is routed, not rejected. List it under Rejected with the routing
+to `capture-preferences`. Then it reaches the user's mode skill, and the next pass does not
+find it again as something new.
 
 ### 7. Land it
 
-Commit with a trailer, so the next pass can bound its window from it:
+Label the pull request `reflect-pass`, so the next pass's step 0 finds it. Commit with a
+trailer, so the next pass can bound its window from it:
 
 ```
 Reflect-Pass: 2026-09-03
 ```
 
 ```sh
-git log -1 --format=%h --grep='^Reflect-Pass:'      # the last pass, or nothing
+git log -1 --format=%h --grep='^Reflect-Pass:'                 # the last merged pass
+git log -1 --format=%h --grep='^Reflect-Pass:' origin/<pass>   # or the open one, if later
 ```
 
 A trailer and not a phrase, for the reason `maintain-skills` records about its own marker: a
@@ -250,6 +288,7 @@ node scripts/mark-pass-run.mjs reflect     # from a thiamine checkout
 - Accept a finding routed to a skill the session never opened, unless it is a missed
   trigger. Text added to an artifact nobody loaded changes nothing and costs budget forever.
 - Apply edits without approval.
+- Open a second pass while one is open. Extend the open pass.
 
 ## References
 
