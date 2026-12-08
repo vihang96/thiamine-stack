@@ -54,8 +54,8 @@ artifacts rather than from a transcript. Knowledge in, versus claims out.
 
 ### 0. Start from the passes still waiting for review
 
-A pass that has not merged is still the latest word on what the stack is about to learn.
-Read the open ones before mining anything:
+An open pass holds rows that the reviewer has not approved yet. Read every open pass
+before you mine anything:
 
 ```sh
 gh pr list --state open --label reflect-pass --json number,headRefName,body
@@ -64,16 +64,16 @@ gh pr list --state open --label reflect-pass --json number,headRefName,body
 - **Extend an open pass rather than opening a second.** Check out its branch, add the new
   rows as commits, and rewrite its body. Two open passes edit the same playbooks, so they
   conflict, and the reviewer cannot approve either without reading both.
-- **Bound the window from the newest `Reflect-Pass:` trailer on the default branch or on
-  the open pass's branch**, whichever is later (step 7). If you count only the default
-  branch, the new pass re-reads every session that the unmerged pass already mined.
+- **Start the window at the later `Reflect-Pass:` trailer.** Compare the trailer on the
+  default branch with the trailer on the open pass's branch (step 7). If you use only the
+  default branch, the new pass mines every session that the open pass already mined.
 - **A finding that matches a pending row is not new.** Add it to that row as another
-  occurrence. A new row in different words would leave the reviewer to work out that two
-  rows are the same lesson.
+  occurrence. A second row in new words makes the reviewer work out that the two rows are
+  one lesson.
 
-Without this step, review falls behind the passes. Each new pass starts from the last merged
-one, re-proposes the same lessons in new words, and adds another conflicting pull request
-to a queue nobody can clear.
+Without this step, each new pass starts from the last merged pass and proposes the same
+lessons in new words. It opens another pull request that conflicts with the ones still
+open, and the passes arrive faster than anyone can review them.
 
 ### 1. Gather the record, cheapest first
 
@@ -206,8 +206,8 @@ description. Say whether each item is new or an edit.
 ### 6. Present the stack's edits, apply the repo's own
 
 Three lists, and the user approves row by row. One sentence per cell, readable in five
-seconds. Finding nothing new is a valid result. Report it in the open pass's body, or report
-no pass at all.
+seconds. Finding nothing new is a valid result. If a pass is open, say so in its body. If
+no pass is open, do not open one.
 
 ```
 ## Accepted
@@ -232,21 +232,21 @@ a local skill, write it. Its reach is that repo, the diff is reviewed there like
 change, and holding it for a yes hands the work back to whoever delegated it. Present it in
 the same three lists, then say what you wrote. `rules/why/asking.md` draws the line.
 
-Backlog items are filed rather than approved; they are not edits. File each one as an issue
-labelled `reflect-backlog`. First search the open ones for the same pattern, and add the
-new occurrence to a match instead of filing a second issue. Link the issues from the
+Backlog items are not edits, so nobody approves them. File each one as an issue with the
+`reflect-backlog` label. First search the open issues for the same pattern. If one matches,
+add the new occurrence to it instead of filing a second issue. Link the issues from the
 Backlog table. A table in a pull request body disappears when the pull request closes, so
-the next pass files the same item again. An issue collects occurrences, and the count it
-builds up is what tells you when the mechanism is worth building.
+the next pass files the same item again. An issue keeps every occurrence, and their number
+tells you when the mechanism is worth building.
 
-A preference that recurs is routed, not rejected. List it under Rejected with the routing
-to `capture-preferences`. Then it reaches the user's mode skill, and the next pass does not
-find it again as something new.
+Send a recurring preference to `capture-preferences`. Do not only reject it. List it under
+Rejected with that routing, so that it reaches the user's mode skill and the next pass does
+not report it again as new.
 
 ### 7. Land it
 
-Label the pull request `reflect-pass`, so the next pass's step 0 finds it. Commit with a
-trailer, so the next pass can bound its window from it:
+Add the `reflect-pass` label to the pull request, so that the next pass finds it in step 0.
+Commit with a trailer, so that the next pass can start its window from it:
 
 ```
 Reflect-Pass: 2026-09-03
