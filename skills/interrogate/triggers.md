@@ -6,6 +6,11 @@ Prompts that must load this skill, and near-misses that must not.
 
 - review this PR
 - rereview the latest PR head against its base, including all changed files
+- review this PR for correctness, no unintended side effects, and no unknowns missed
+- next review the code organization and whether it uses good patterns
+- check the test coverage, property and integration tests where needed
+- is the implementation bounded and performant
+- re-review the PR on the new head along the four dimensions
 - quick look at this one-liner before I merge it
 - can you look over what the agent just wrote before I merge it
 - here is the plan, tear it apart

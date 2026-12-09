@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: "Reviews an artifact somebody else produced, a human or an agent, and returns feedback precise enough to act on: a plan, a design, a diff, a pull request, or an agent's report. Decides what earns a finding, ranks what is left, stops before the nits, and says plainly when there is nothing to report. Use when reviewing a PR or a diff before merging, when asked to critique or stress test a plan, before handing your own design, plan or contract to reviewers, when checking whether an agent's work is what it claims, and for review this, tear this apart, or find the blind spots."
+description: "Reviews an artifact somebody else produced, a human or an agent, and returns feedback precise enough to act on: a plan, a design, a diff, a pull request, or an agent's report. Decides what earns a finding, ranks what is left, stops before the nits, and says plainly when there is nothing to report. Use when reviewing a PR or a diff before merging, including on correctness, side effects, code organization, test coverage, or performance, when rereviewing a PR's new head, when asked to critique or stress test a plan, before handing your own design, plan or contract to reviewers, when checking whether an agent's work is what it claims, and for review this, tear this apart, or find the blind spots."
 owns: "judging an artifact, someone else's or your own before it goes to reviewers, and the feedback that goes back"
 see_also: [fan-out-work, branch-to-pr, post-implementation, pre-implementation, unslop-prose, technical-writing, adversarial-reviewer, pr-review-sweep]
 ---
@@ -98,7 +98,8 @@ verifier that returns confirmed, plausible, or refuted, and drops the refuted on
 covers reuse, simplification, efficiency, altitude, and `CLAUDE.md` conventions, scales its
 own breadth with the effort level, and can post findings inline with `--comment`.
 
-Run it. Take its output as the candidate list, not as the review. Writing a second
+Run it during the correctness dimension in `playbooks/review-a-diff.md`. Take its output as
+that dimension's candidate list, not as the review. Writing a second
 line-level bug hunter here would be exactly the second answer that `consistency` exists to
 prevent.
 
@@ -192,7 +193,7 @@ Load the one that matches the diff rather than re-deriving its criteria here.
 | Situation | Playbook |
 | --- | --- |
 | A plan, design, spec, or RFC, before any code exists | `playbooks/review-a-plan.md` |
-| A diff, a branch, or a pull request | `playbooks/review-a-diff.md` |
+| A diff, a branch, or a pull request, reviewed on correctness, code organization, test coverage, and performance, and every rereview of a new head | `playbooks/review-a-diff.md` |
 | The stakes justify more than one pass, or the harness has no diff review | `playbooks/fan-out-reviewers.md` |
 | The artifact asserts things: a PR description, an agent's report, a test plan | `playbooks/audit-the-claims.md` |
 | Findings exist and have to reach the author | `playbooks/deliver-the-review.md` |
