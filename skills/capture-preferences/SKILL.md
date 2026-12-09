@@ -12,7 +12,7 @@ rather than summarising it. Give a recommendation, not a survey. Do not fold a r
 a feature. Each is cheap to say once and exhausting to say weekly, and no agent starts a
 session knowing any of them.
 
-This captures those as a `<handle>-mode` skill: `vihang-mode`, `priya-mode`. One file, in
+This captures those as a `<handle>-mode` skill: `alex-mode`, `priya-mode`. One file, in
 the user's name, that an agent loads and follows.
 
 ## Scope
@@ -142,7 +142,7 @@ section. Sparse is correct; a file with eight thin sections is a file nobody fin
 ### 6. Write the file
 
 Address the agent, about the user. "Paste the command and its output" reads as a rule.
-"Vihang likes seeing output" reads as trivia, and an agent will not act on it.
+"Alex likes seeing output" reads as trivia, and an agent will not act on it.
 
 - **Use "the user", not their first name**, in the instructions themselves. Others read and
   adopt these files, and a name in every imperative makes it unusable by anyone else. The

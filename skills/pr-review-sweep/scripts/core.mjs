@@ -2,14 +2,13 @@ import { createHash } from 'node:crypto'
 import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
-export const MARKER = 'ari-pr-review-sweep:v1'
+export const MARKER = 'thiamine-pr-review-sweep:v1'
 const AUTOMATION = [
 	MARKER,
 	'automated codex review',
 	'automated ai review',
 	"bot's posting policy",
 	'bot posting policy',
-	'<!-- sean-dev-x:to-pr-review',
 ]
 
 export function isAutomated(review, config) {

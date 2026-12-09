@@ -52,7 +52,7 @@ the same branch in both. That is what makes
 the set findable later, and it is what `scripts/audit.sh` groups by.
 
 **Worktrees live at `<repo>/tree/<branch-with-dashes>`.** Slashes in the branch become
-dashes, so `feat/guide-success-rate` becomes `tree/feat-guide-success-rate`. One directory
+dashes, so `feat/search-success-rate` becomes `tree/feat-search-success-rate`. One directory
 level means `ls tree/` shows every change in that repo and cleanup never walks a hierarchy.
 
 **The main checkout stays on the default branch.** It is where you fetch, where you branch

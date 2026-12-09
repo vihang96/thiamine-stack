@@ -8,7 +8,7 @@
 
 ## Should fire
 
-- "Sweep open Ari PRs from the last week that nobody has reviewed."
+- "Sweep this repo's open PRs from the last week that nobody has reviewed."
 - "Run the daily PR watcher and follow up on addressed comments."
 - "Re-review the PRs tracked by the last review sweep."
 - "Clean up the daily PR watcher's caches and set its retention window."

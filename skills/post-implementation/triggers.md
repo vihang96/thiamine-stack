@@ -18,7 +18,7 @@ Prompts that must load this skill, and near-misses that must not.
 ## Should not fire
 
 - is this ready to merge. That is the shippable playbook in branch-to-pr.
-- how does the guide approval flow work. Understanding code you did not just write is
+- how does the invoice approval flow work. Understanding code you did not just write is
   investigation, in pre-implementation.
 - get this PR green. Checks, so branch-to-pr.
 - write the API reference for this module. Authoring a document, so technical-writing.
