@@ -195,7 +195,6 @@ test('publication is pinned and unchanged sweeps do not repost', async () => {
 	assert.equal(f.remote.posts.length, 1)
 	assert.equal(f.remote.posts[0].commit_id, head)
 	assert.match(f.remote.posts[0].body, /ari-pr-review-sweep:v1/)
-	assert.match(f.remote.posts[0].body, /\| Code organization \| Skipped: A fix inside one function\. \|/)
 	assert.equal((await f.run({ scan: true })).skipped[0].reason, 'unchanged')
 })
 
@@ -207,6 +206,7 @@ test('tracks new heads after discovery expires and verifies every old finding', 
 	const second = await f.run()
 	assert.equal(second.reviewed.length, 1)
 	assert.match(f.remote.posts[1].body, /lost-retry-state.*fixed/)
+	assert.match(f.remote.posts[1].body, /\| Code organization \| Skipped: A fix inside one function\. \|/)
 	const state = JSON.parse(await readFile(join(f.dir, 'state.json')))
 	assert.equal(state.tracked[1].confidence, 'ready')
 	assert.deepEqual(state.tracked[1].findings, [])
