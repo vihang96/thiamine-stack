@@ -7,7 +7,9 @@
  * Errors mean an artifact is broken and a harness will misbehave. Warnings mean it
  * will load but probably not do what the author intended. --strict fails on both.
  */
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -962,6 +964,44 @@ for (const lang of listdir('lint').filter((d) => isDir(ROOT, 'lint', d))) {
 		)
 	}
 }
+// ---------------------------------------------------------------- private terms
+// The stack is published, and it reaches repos that are not the one a lesson came from.
+// A private repo, org, product, or person named in it leaks the first and misleads the
+// second. The list of such terms cannot live here, since listing them would publish them,
+// so it lives on the author's machine: one term per line, `#` for comments.
+{
+	const listPath =
+		process.env.THIAMINE_PRIVATE_TERMS ||
+		path.join(os.homedir(), '.config', 'thiamine', 'private-terms.txt')
+	const terms = fs.existsSync(listPath)
+		? fs
+				.readFileSync(listPath, 'utf8')
+				.split('\n')
+				.map((line) => line.replace(/#.*/, '').trim())
+				.filter(Boolean)
+		: []
+	if (terms.length) {
+		const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+		const pattern = new RegExp(`(?<![\\w-])(?:${terms.map(escape).join('|')})(?![\\w-])`, 'i')
+		const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })
+			.split('\0')
+			.filter((rel) => rel && !/(^|\/)(package-lock\.json|Cargo\.lock)$/.test(rel))
+		for (const rel of tracked) {
+			if (!exists(ROOT, rel) || isDir(ROOT, rel)) continue
+			const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\n')
+			lines.forEach((line, i) => {
+				const m = line.match(pattern)
+				if (m)
+					err(
+						`${rel}:${i + 1}`,
+						`names \`${m[0]}\`, which is on the private-terms list`,
+						'describe the pattern without naming the private repo, org, product, or person',
+					)
+			})
+		}
+	}
+}
+
 // ---------------------------------------------------------------- report
 const show = (label, items) => {
 	for (const { where, msg, fix } of items) {
