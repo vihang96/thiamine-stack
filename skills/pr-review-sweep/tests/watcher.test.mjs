@@ -48,6 +48,7 @@ const pr = () => ({
 })
 const finding = {
 	id: 'lost-retry-state',
+	dimension: 'correctness',
 	priority: 'P2',
 	blocking: true,
 	path: 'src/a.ts',
@@ -64,6 +65,12 @@ const report = (packet) => ({
 	baseSha: packet.pr.base.sha,
 	allMaterialHunksReviewed: true,
 	summary: 'Reviewed receipt persistence and settlement.',
+	dimensions: [
+		{ name: 'correctness', reviewed: true, assessment: 'Traced settlement callers.' },
+		{ name: 'organization', reviewed: false, assessment: 'A fix inside one function.' },
+		{ name: 'tests', reviewed: true, assessment: 'The regression covers the repeated receipt.' },
+		{ name: 'performance', reviewed: false, assessment: 'No loop, query, or retry changed.' },
+	],
 	findings: [],
 	previousFindings: (packet.previous?.findings ?? []).map((item) => ({
 		id: item.id,
@@ -199,6 +206,7 @@ test('tracks new heads after discovery expires and verifies every old finding', 
 	const second = await f.run()
 	assert.equal(second.reviewed.length, 1)
 	assert.match(f.remote.posts[1].body, /lost-retry-state.*fixed/)
+	assert.match(f.remote.posts[1].body, /\| Code organization \| Skipped: A fix inside one function\. \|/)
 	const state = JSON.parse(await readFile(join(f.dir, 'state.json')))
 	assert.equal(state.tracked[1].confidence, 'ready')
 	assert.deepEqual(state.tracked[1].findings, [])
@@ -312,6 +320,37 @@ test('incomplete reviews and dropped earlier blockers cannot be published', () =
 			),
 		/dropped/,
 	)
+})
+
+test('a report must cover every dimension and tag findings with a reviewed one', () => {
+	const packet = { pr: pr(), files: [{ filename: 'src/a.ts' }] }
+	const base = report(packet)
+	assert.throws(
+		() => validateReport({ ...base, dimensions: base.dimensions.slice(1) }, packet),
+		/every review dimension/,
+	)
+	assert.throws(
+		() =>
+			validateReport(
+				{ ...base, findings: [{ ...finding, dimension: 'performance' }] },
+				packet,
+			),
+		/not reviewed/,
+	)
+	assert.throws(
+		() =>
+			validateReport(
+				{
+					...base,
+					dimensions: base.dimensions.map((item) =>
+						item.name === 'correctness' ? { ...item, reviewed: false } : item,
+					),
+				},
+				packet,
+			),
+		/Correctness/,
+	)
+	assert.equal(validateReport({ ...base, findings: [finding] }, packet).findings.length, 1)
 })
 
 test('lid closure defers work and the next open-lid tick completes the daily sweep only once', async () => {

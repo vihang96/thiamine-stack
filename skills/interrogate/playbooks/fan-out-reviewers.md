@@ -30,7 +30,11 @@ than a first pass somewhere else. `fan-out-work` owns the mechanics, and its
    - The tests: what they assert, and which claimed behaviour nothing covers.
    - Data and migrations: what is already written in the old shape.
 
-   That list is for a diff. For a plan or a design, take one angle per concern the design
+   That list is for a diff. On a pull request, the dimensions in `review-a-diff.md` decide
+   what gets reviewed, and these angles split one dimension that is too large for a single
+   context. Most of them split correctness. The tests angle belongs to test coverage.
+
+   For a plan or a design, take one angle per concern the design
    raises, and add two angles that its own sections do not suggest: fit with planned work
    (`review-a-plan.md`, step 3), and who the design serves and how it reaches them. Angles
    copied from the design's headings review the design on its own terms, and they cannot
