@@ -285,6 +285,10 @@ node scripts/mark-pass-run.mjs reflect     # from a thiamine checkout
 - Read transcripts in this context. Delegate, or the judgment has no room left.
 - Encode a project's module names into the stack. Those go in the repo's own `AGENTS.md`,
   where they are true.
+- Name where a finding came from in anything you publish: no repo, org, product, person,
+  ticket, or commit from the mined sessions. That covers the edits, the commit messages,
+  and the pull request body. Transcripts come from private work, and the stack is public.
+  Cite a session by its transcript id, and describe what recurred and how often.
 - Accept a finding routed to a skill the session never opened, unless it is a missed
   trigger. Text added to an artifact nobody loaded changes nothing and costs budget forever.
 - Apply edits without approval.

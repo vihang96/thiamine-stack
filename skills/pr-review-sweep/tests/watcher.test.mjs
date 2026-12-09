@@ -194,7 +194,7 @@ test('publication is pinned and unchanged sweeps do not repost', async () => {
 	await f.run()
 	assert.equal(f.remote.posts.length, 1)
 	assert.equal(f.remote.posts[0].commit_id, head)
-	assert.match(f.remote.posts[0].body, /ari-pr-review-sweep:v1/)
+	assert.match(f.remote.posts[0].body, /thiamine-pr-review-sweep:v1/)
 	assert.equal((await f.run({ scan: true })).skipped[0].reason, 'unchanged')
 })
 

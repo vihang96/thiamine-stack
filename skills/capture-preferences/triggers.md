@@ -6,7 +6,7 @@
 - capture how I like to work into a skill agents will follow
 - update my mode skill, I have changed how I want PRs handled
 - you keep summarizing output instead of pasting it, record that somewhere permanent
-- make a vihang-mode skill from how I have been working this month
+- make an alex-mode skill from how I have been working this month
 - I should not have to repeat this preference every session
 
 ## Should not fire

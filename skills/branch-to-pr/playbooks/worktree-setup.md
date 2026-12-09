@@ -5,7 +5,7 @@ a change that spans services, and for adding a repo to a change already in progr
 
 1. Name the branch once. It is used verbatim in every repo, so pick it before touching any
    of them. The directory is the branch with slashes turned into dashes, so
-   `feat/guide-success-rate` lands at `tree/feat-guide-success-rate`.
+   `feat/search-success-rate` lands at `tree/feat-search-success-rate`.
 
 2. Decide which repos are in. Ask what the change actually edits rather than adding every
    repo that might be related. A service and the repo holding its published contract

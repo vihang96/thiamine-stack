@@ -33,6 +33,13 @@ Then edit in place, under three constraints:
   handles, and the failure is silent: the skill is never wrong, just never invoked. If the
   body does something the description does not name, the description is now a defect.
 
+**Keep it generic.** The stack is public, and every repo it reaches reads it. So no artifact,
+commit message, or pull request names the repo, org, product, team, person, ticket, or
+commit that a lesson came from. Write the pattern instead, with the count that makes it
+recur: "across more than ten pull requests", not the pull request numbers. Examples use
+invented names, such as `resolve_invoice`. A detail true of only one repo
+belongs in that repo's `AGENTS.md`.
+
 Then re-check what the change reaches: `owns:` and `see_also:` if the artifact annexed
 ground a sibling held, and `triggers.md` for a "should fire" line covering the new
 capability. Deleting is also an outcome. An artifact whose situation stopped occurring is
@@ -166,6 +173,11 @@ node --test "hooks/**\/*.test.mjs" "skills/**\/*.test.mjs"   # if you touched ei
 ```
 
 Errors must be zero. Read every warning, then either fix it or say why it is wrong.
+
+The validator also fails on any term from a private-terms list that lives outside the
+repo, at `~/.config/thiamine/private-terms.txt` or the path in `THIAMINE_PRIVATE_TERMS`.
+Keep the names of private repos, orgs, products, and people there. Commit messages and pull
+request bodies are not files, so check those by reading them before you push.
 Never report finishing with warnings you have not read.
 
 A warning your own change introduced does not get deferred. Deferring one puts it in every

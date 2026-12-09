@@ -165,7 +165,7 @@ Findings are not free. Each one costs a read, a decision, and a reply.
 checkable: name what you reviewed, how, and what you did not reach.
 
 > No blocking findings. Read every hunk and the enclosing functions, traced the three
-> callers of `resolve_guide`, and ran the two touched test files. Two non-blocking notes
+> callers of `resolve_invoice`, and ran the two touched test files. Two non-blocking notes
 > below. I did not exercise the migration against real data, which is the part I would
 > want somebody to check.
 
@@ -216,7 +216,7 @@ A fan-out over a 400-line pull request returns eleven candidates. Raw:
 
 After ranking and cutting:
 
-> **blocking**, 2. The migration drops `guides.legacy_ref` with no rollback, and a failed
+> **blocking**, 2. The migration drops `invoices.legacy_ref` with no rollback, and a failed
 > deploy leaves the column gone (9). `retry_upload` swallows every exception, so an upload
 > that failed reports success to the caller at `uploads.py:141` (3).
 >
