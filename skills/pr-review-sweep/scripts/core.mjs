@@ -108,12 +108,32 @@ function text(value, name, max = 4000) {
 		throw new Error(`Invalid ${name}`)
 }
 
+export const DIMENSIONS = ['correctness', 'organization', 'tests', 'performance']
+const DIMENSION_NAMES = {
+	correctness: 'Correctness',
+	organization: 'Code organization',
+	tests: 'Test coverage',
+	performance: 'Performance',
+}
+
 export function validateReport(report, packet) {
 	if (report.status !== 'complete' || report.allMaterialHunksReviewed !== true)
 		throw new Error('Review is incomplete')
 	if (report.headSha !== packet.pr.head.sha || report.baseSha !== packet.pr.base.sha)
 		throw new Error('Review SHA does not match packet')
 	text(report.summary, 'summary', 2000)
+	if (
+		!Array.isArray(report.dimensions) ||
+		report.dimensions.length !== DIMENSIONS.length ||
+		DIMENSIONS.some((name) => report.dimensions.filter((item) => item.name === name).length !== 1)
+	)
+		throw new Error('Report every review dimension once')
+	for (const item of report.dimensions) {
+		if (typeof item.reviewed !== 'boolean') throw new Error('Invalid dimension')
+		text(item.assessment, 'dimension assessment', 600)
+	}
+	const reviewed = new Set(report.dimensions.filter((item) => item.reviewed).map((item) => item.name))
+	if (!reviewed.has('correctness')) throw new Error('Correctness was not reviewed')
 	if (!Array.isArray(report.findings) || report.findings.length > 8)
 		throw new Error('Invalid findings')
 	const paths = new Set(packet.files.map((file) => file.filename))
@@ -123,6 +143,8 @@ export function validateReport(report, packet) {
 		if (!/^[a-z0-9][a-z0-9_-]*$/.test(finding.id) || ids.has(finding.id))
 			throw new Error('Finding IDs must be unique slugs')
 		ids.add(finding.id)
+		if (!reviewed.has(finding.dimension))
+			throw new Error('Finding belongs to a dimension that was not reviewed')
 		if (
 			!['P0', 'P1', 'P2', 'P3'].includes(finding.priority) ||
 			typeof finding.blocking !== 'boolean' ||
@@ -231,11 +253,19 @@ export function reviewBody(pr, trigger, report, readiness) {
 		'',
 		`Automated Codex review of \`${pr.head.sha}\` against PR base \`${pr.base.sha}\`.`,
 		'',
+		'| Dimension | Assessment |',
+		'| --- | --- |',
+		...DIMENSIONS.map((name) => {
+			const item = report.dimensions.find((dimension) => dimension.name === name)
+			const cell = item.assessment.replaceAll('|', '\\|').replaceAll('\n', ' ')
+			return `| ${DIMENSION_NAMES[name]} | ${item.reviewed ? '' : 'Skipped: '}${cell} |`
+		}),
+		'',
 	]
 	for (const finding of [...report.findings].sort((a, b) => a.priority.localeCompare(b.priority))) {
 		const url = `https://github.com/${pr.base.repo.full_name}/blob/${pr.head.sha}/${finding.path.split('/').map(encodeURIComponent).join('/')}#L${finding.line}`
 		lines.push(
-			`**${finding.priority}, ${finding.blocking ? 'blocking' : 'non-blocking'}: ${finding.title}**`,
+			`**${finding.priority}, ${finding.blocking ? 'blocking' : 'non-blocking'}, ${DIMENSION_NAMES[finding.dimension].toLowerCase()}: ${finding.title}**`,
 			`${finding.failure} [${finding.path}:${finding.line}](${url})`,
 			`Evidence: ${finding.evidence}`,
 			`Fix condition: ${finding.fixCondition}`,
