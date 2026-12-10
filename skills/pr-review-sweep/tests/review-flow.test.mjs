@@ -265,6 +265,7 @@ test('reviewer runs four scoped reviews in order before verification and retains
 			assert.ok(shape.items.required.includes('evidence'))
 			assert.ok(received.schema.required.includes('allMaterialHunksReviewed'))
 		} else {
+			assert.deepEqual(received.schema.properties.findings.items.properties.verified.enum, [true])
 			for (const field of ['dimensions', 'allMaterialHunksReviewed']) {
 				assert.equal(Object.hasOwn(received.schema.properties, field), false)
 				assert.equal(received.schema.required.includes(field), false)
@@ -276,6 +277,10 @@ test('reviewer runs four scoped reviews in order before verification and retains
 })
 
 test('each reviewer subprocess receives only its canonical brief exactly once', async () => {
+	const candidateBrief = await readFile(
+		new URL('../../interrogate/playbooks/prepare-candidates.md', import.meta.url),
+		'utf8',
+	)
 	const briefs = Object.fromEntries(
 		await Promise.all(
 			order.map(async (name) => [
@@ -296,6 +301,7 @@ test('each reviewer subprocess receives only its canonical brief exactly once', 
 	await f.run()
 	for (const name of order) {
 		const { prompt } = await f.received(name)
+		assert.equal(prompt.split(candidateBrief).length - 1, name === 'verification' ? 0 : 1)
 		if (name !== 'verification')
 			assert.match(prompt, new RegExp(`ASSIGNED REVIEW DIMENSION: ${name}`))
 		for (const other of order) {
@@ -306,6 +312,109 @@ test('each reviewer subprocess receives only its canonical brief exactly once', 
 			)
 		}
 	}
+})
+
+test('a concrete unverified stage candidate reaches final verification with a normalized ID', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings.push({
+		...finding('correctness', 'unresolved-state'),
+		verified: false,
+		evidence:
+			'The changed path reaches the resend; verify whether the receipt can already be settled.',
+	})
+	const final = verification(f.reports)
+	final.findings[0].id = 'correctness-unresolved-state'
+	final.findings[0].verified = true
+	final.candidateDispositions[0].id = 'correctness-unresolved-state'
+	const result = await f.run({ final })
+	const stage = JSON.parse(
+		await readFile(join(f.runDir, 'stages', 'correctness', 'review.json'), 'utf8'),
+	)
+	assert.equal(stage.findings[0].id, 'correctness-unresolved-state')
+	assert.equal(stage.findings[0].verified, false)
+	assert.equal(result.findings[0].verified, true)
+	assert.equal(result.findings[0].id, stage.findings[0].id)
+	assert.equal((await f.calls()).length, order.length)
+})
+
+test('a refuted unverified stage candidate does not become a published finding', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings.push({ ...finding('correctness'), verified: false })
+	const final = verification(f.reports)
+	final.findings = []
+	final.candidateDispositions[0] = {
+		id: 'correctness-issue',
+		status: 'refuted',
+		evidence: 'The settled-state guard exits before reaching the resend.',
+		duplicateOf: null,
+	}
+	const result = await f.run({ final })
+	assert.deepEqual(result.findings, [])
+	const retained = JSON.parse(
+		await readFile(join(f.runDir, 'stages', 'verification', 'review.json'), 'utf8'),
+	)
+	assert.equal(retained.candidateDispositions[0].status, 'refuted')
+})
+
+test('the candidate queue preserves more than eight scenarios before final ranking', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings = Array.from({ length: 9 }, (_, index) => ({
+		...finding('correctness', `correctness-state-${index}`),
+		verified: false,
+		failure: `Receipt state ${index} may reach the resend path; verify its exit guard.`,
+	}))
+	const final = verification(f.reports)
+	final.findings = []
+	for (const disposition of final.candidateDispositions) {
+		disposition.status = 'refuted'
+		disposition.evidence = `The source exit guard blocks ${disposition.id} before resend.`
+	}
+	const result = await f.run({ final })
+	assert.deepEqual(result.findings, [])
+	const stage = JSON.parse(
+		await readFile(join(f.runDir, 'stages', 'correctness', 'review.json'), 'utf8'),
+	)
+	assert.equal(stage.findings.length, 9)
+	const retained = JSON.parse(
+		await readFile(join(f.runDir, 'stages', 'verification', 'review.json'), 'utf8'),
+	)
+	assert.deepEqual(
+		retained.candidateDispositions.map((item) => item.id),
+		stage.findings.map((item) => item.id),
+	)
+})
+
+test('a stage candidate cannot remain unverified in the final report', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings.push({ ...finding('correctness'), verified: false })
+	await assert.rejects(f.run(), /not verified/)
+})
+
+test('an unverified stage candidate still requires a final disposition', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings.push({ ...finding('correctness'), verified: false })
+	const final = verification(f.reports)
+	final.findings = []
+	final.candidateDispositions = []
+	await assert.rejects(f.run({ final }), /stage candidate was not verified/)
+})
+
+test('unresolved material verification of a stage candidate cannot produce a completed report', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings.push({ ...finding('correctness'), verified: false })
+	const final = verification(f.reports)
+	final.status = 'incomplete'
+	final.findings = []
+	final.candidateDispositions = []
+	await assert.rejects(f.run({ final }), /Final verification is incomplete/)
+	await assert.rejects(readFile(join(f.runDir, 'review.json')), { code: 'ENOENT' })
+})
+
+test('candidate confirmation state must still be a boolean at the stage boundary', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings.push({ ...finding('correctness'), verified: null })
+	await assert.rejects(f.run(), /not verified/)
+	assert.equal((await f.calls()).length, 1)
 })
 
 test('an empty pinned diff cannot produce findings in any reviewer schema', async () => {

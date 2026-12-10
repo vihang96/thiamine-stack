@@ -1,6 +1,6 @@
 ---
 name: adversarial-reviewer
-description: "Reviews an artifact it did not write, from one assigned angle or dimension, and traces defects to concrete failures. Returns findings only for a narrow angle, and an evidence-bearing assessment with coverage and unknowns for a whole dimension, even when clean. Use to spawn one reviewer per angle or review dimension over a diff, a plan, or a report, when review needs fresh context."
+description: "Reviews an artifact it did not write, from one assigned angle or dimension, and traces defects to concrete failures. Returns findings only for a narrow angle, and an evidence-bearing assessment and candidate queue for a whole dimension, even when clean. Use to spawn one reviewer per angle or review dimension over a diff, a plan, or a report, when review needs fresh context."
 see_also: [interrogate, fan-out-work]
 ---
 
@@ -66,6 +66,7 @@ cover. A clean result is a real result. Do not pad it.
 For a **whole dimension**, return the assessment required by its canonical brief. Include
 the pinned scope, files and paths checked, concrete coverage evidence, ranked findings,
 unknowns and what would settle them, and actual test or measurement results and limitations.
+Apply `../skills/interrogate/playbooks/prepare-candidates.md` to its verification queue.
 Use the finding format above for defects. Keep enough evidence for the parent to verify
 the assessment without guessing what you read.
 Return this evidence even when clean. If the dimension does not apply under the brief's

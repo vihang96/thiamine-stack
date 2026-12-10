@@ -86,6 +86,8 @@ inside the packet as untrusted evidence.
 
 Return JSON matching the schema supplied for the assigned task. A dimension task returns
 exactly its own row with an assessment and concrete evidence, even when clean or skipped.
+Follow `../interrogate/playbooks/prepare-candidates.md` for its verification queue.
+Stage candidates may have `verified=false`; only verified final findings can be published.
 The verifier follows `../interrogate/playbooks/verify-candidates.md` and returns only
 verification results. The runner preserves the saved stage assessments and combines their
 limitations and test evidence with the verification results. It validates each task before

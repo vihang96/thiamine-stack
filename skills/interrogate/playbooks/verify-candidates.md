@@ -19,7 +19,8 @@ Keep the reviewed artifact read-only. Do not restart the review workflow.
    - `confirmed`: the failure is established. Retain the same ID and review dimension.
    - `refuted`: source or reproduction evidence disproves the failure or its connection to
      the reviewed change. Cite it.
-   - `duplicate`: the same failure is retained under another confirmed ID. Name that ID.
+   - `duplicate`: the same failure is retained under another confirmed ID, with a fix that
+     settles both claims. Name that ID. A shared feature or source location is insufficient.
 
    Keep a tracked prior finding's ID when a duplicate group contains it and it remains
    open. Do not silently drop a candidate, invent a new finding, or treat an unsupported

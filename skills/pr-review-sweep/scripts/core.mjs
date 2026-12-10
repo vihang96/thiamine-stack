@@ -116,6 +116,15 @@ const DIMENSION_NAMES = {
 }
 
 export function validateReport(report, packet, dimensions = DIMENSIONS) {
+	return validateReportFields(report, packet, dimensions, true)
+}
+
+export function validateDimensionReport(report, packet, dimension) {
+	if (!DIMENSIONS.includes(dimension)) throw new Error('Invalid review dimension')
+	return validateReportFields(report, packet, [dimension], false)
+}
+
+function validateReportFields(report, packet, dimensions, requireVerified) {
 	if (report.status !== 'complete' || report.allMaterialHunksReviewed !== true)
 		throw new Error('Review is incomplete')
 	if (report.headSha !== packet.pr.head.sha || report.baseSha !== packet.pr.base.sha)
@@ -140,7 +149,10 @@ export function validateReport(report, packet, dimensions = DIMENSIONS) {
 		!report.dimensions.find((item) => item.name === 'correctness').evidence?.length
 	)
 		throw new Error('Correctness was not reviewed')
-	if (!Array.isArray(report.findings) || report.findings.length > dimensions.length * 8)
+	if (
+		!Array.isArray(report.findings) ||
+		(requireVerified && report.findings.length > dimensions.length * 8)
+	)
 		throw new Error('Invalid findings')
 	const paths = new Set(packet.files.map((file) => file.filename))
 	const ids = new Set()
@@ -154,7 +166,8 @@ export function validateReport(report, packet, dimensions = DIMENSIONS) {
 		if (
 			!['P0', 'P1', 'P2', 'P3'].includes(finding.priority) ||
 			typeof finding.blocking !== 'boolean' ||
-			finding.verified !== true
+			typeof finding.verified !== 'boolean' ||
+			(requireVerified && !finding.verified)
 		)
 			throw new Error('Finding is not verified')
 		if (!paths.has(finding.path) || !Number.isSafeInteger(finding.line) || finding.line < 1)

@@ -2,11 +2,17 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { DIMENSIONS, readJson, validateReport, writeJson } from './core.mjs'
+import {
+	DIMENSIONS,
+	readJson,
+	validateDimensionReport,
+	validateReport,
+	writeJson,
+} from './core.mjs'
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dimensionRoot = resolve(skillRoot, '../interrogate/playbooks/dimensions')
-export const REVIEW_FLOW_VERSION = 1
+export const REVIEW_FLOW_VERSION = 2
 
 function stagePacket(packet, name) {
 	return {
@@ -45,6 +51,7 @@ function stageSchema(schema, name, packet) {
 
 function verificationSchema(schema, packet) {
 	const result = structuredClone(schema)
+	result.properties.findings.items.properties.verified.enum = [true]
 	for (const field of ['dimensions', 'allMaterialHunksReviewed']) {
 		delete result.properties[field]
 		result.required = result.required.filter((name) => name !== field)
@@ -68,7 +75,7 @@ function verificationSchema(schema, packet) {
 }
 
 function validateStage(report, packet, name) {
-	validateReport(report, packet, [name])
+	validateDimensionReport(report, packet, name)
 	const dimension = report.dimensions[0]
 	if (
 		!Array.isArray(dimension.evidence) ||
@@ -84,7 +91,7 @@ function validateStage(report, packet, name) {
 		if (!priorIds.has(finding.id) && !finding.id.startsWith(`${name}-`))
 			finding.id = `${name}-${finding.id}`
 	}
-	return validateReport(report, packet, [name])
+	return validateDimensionReport(report, packet, name)
 }
 
 function reconcile(report, stages, packet) {
@@ -150,6 +157,7 @@ function reconcile(report, stages, packet) {
 
 export async function runReviewFlow({ packet, runDir, prompt, invoke }) {
 	const schema = await readJson(join(skillRoot, 'review.schema.json'))
+	const candidateBrief = await readFile(resolve(dimensionRoot, '../prepare-candidates.md'), 'utf8')
 	const stages = []
 	const files = []
 	await writeJson(join(runDir, 'packet.json'), packet)
@@ -186,8 +194,11 @@ Read ${packetPath} and the full pinned pr.diff. Review only ${name}. The other d
 
 ${brief}
 
+${candidateBrief}
+
 Completed stage reports: ${files.length ? files.join(', ') : 'none'}.
 For the supplied schema, reviewed=false means the brief's skip conditions apply; unfinished or inaccessible material requires status=incomplete. Use previousFindings only for the scoped packet.previous.findings and preserve their IDs; an empty list requires []. Give new findings stable lowercase IDs. Use testEvidence and limitations for the brief's test results and limits.
+In this stage schema, findings is the candidate queue. Set verified=false for a concrete candidate that still needs verification; verified=true records a conclusion already established. Both go to the final verifier. Put the unresolved question in evidence. Stage completion does not mean every candidate is confirmed.
 Do not edit another stage's artifacts.
 `
 		const { report, outputPath } = await run(name, body, stageSchema(schema, name, scopedPacket))

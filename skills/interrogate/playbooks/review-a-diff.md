@@ -51,9 +51,10 @@ this workflow or launch other dimensions. The final verifier receives its own as
    process/session with only the packaged brief. Four passes in the parent's context, one
    task assigned all dimensions, and four parallel tasks do not satisfy this workflow.
 
-   Supply the common brief, complete pinned diff, dimension brief, and earlier saved
-   reports to each task. Earlier reports are evidence to verify and a way to avoid duplicate
-   findings; they do not narrow the task to earlier findings or certify another dimension.
+   Supply the common brief, complete pinned diff, dimension brief, `prepare-candidates.md`,
+   and earlier saved reports to each task. Earlier reports are evidence to verify and a
+   way to avoid duplicate findings; they do not narrow the task to earlier findings or
+   certify another dimension.
    Keep a result artifact for each task, such as a file in the review's temporary directory,
    so a clean result and its limits survive synthesis. Require the assessment, paths checked,
    evidence, findings, unknowns, and actual test results or limitations specified by the
@@ -85,9 +86,10 @@ this workflow or launch other dimensions. The final verifier receives its own as
    evidence, not a replacement for a missing dimension result.
 
 6. Check that every requested stage has a substantive saved result. Rerun a missing or
-   insufficient stage before proceeding. Run one final verifier in fresh context using
-   `verify-candidates.md`, with the pinned artifact, intent, reports, and all candidate
-   findings. The parent assembles the final report from the saved stage assessments and
+   insufficient stage before proceeding. Apply `prepare-candidates.md` to the complete
+   saved reports before assembling the verification inventory. Run one final verifier in
+   fresh context using `verify-candidates.md`, with the pinned artifact, intent, reports,
+   and all candidate findings. The parent assembles the final report from the saved stage assessments and
    verifier results. Preserve the stage assessments, limitations, and actual test evidence;
    the verifier does not rewrite or reproduce them.
 

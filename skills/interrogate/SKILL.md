@@ -165,6 +165,7 @@ Load the one that matches the diff rather than re-deriving its criteria here.
 | A plan, design, spec, or RFC, before any code exists | `playbooks/review-a-plan.md` |
 | A diff, a branch, or a pull request, reviewed on correctness, code organization, test coverage, and performance, and every rereview of a new head | `playbooks/review-a-diff.md` |
 | A review dimension needs several angles, or a plan needs independent reviewers | `playbooks/fan-out-reviewers.md` |
+| A dimension report needs a complete candidate inventory before verification | `playbooks/prepare-candidates.md` |
 | All requested review stages have finished and candidates need final verification | `playbooks/verify-candidates.md` |
 | The artifact asserts things: a PR description, an agent's report, a test plan | `playbooks/audit-the-claims.md` |
 | Findings exist and have to reach the author | `playbooks/deliver-the-review.md` |

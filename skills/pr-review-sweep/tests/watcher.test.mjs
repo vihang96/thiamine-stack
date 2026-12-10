@@ -15,6 +15,7 @@ import {
 	writeJson,
 } from '../scripts/core.mjs'
 import { emptyState, scheduledDate, sweep } from '../scripts/watcher.mjs'
+import { REVIEW_FLOW_VERSION } from '../scripts/review-flow.mjs'
 import { plist } from '../scripts/service.mjs'
 
 const directories = []
@@ -274,33 +275,35 @@ test('an accepted review with a lost response is reconciled without duplicate pu
 	assert.equal(f.remote.posts.length, 1)
 })
 
-test('an unpublished cached review from the earlier flow is reviewed again before publication', async () => {
-	const f = await fixture()
-	const target = pr()
-	const trigger = triggerFor(target, [])
-	const state = emptyState()
-	state.pending[`1:${trigger}`] = {
-		trigger,
-		report: report({ pr: target }),
-		readiness: ready(),
-		runDir: join(f.dir, 'runs', 'old-draft'),
-		dismissals: [],
-	}
-	await writeJson(join(f.dir, 'state.json'), state)
-	let reviews = 0
-	const result = await f.run({
-		reviewer: async (_config, packet) => {
-			reviews++
-			const current = report(packet)
-			current.dimensions[0].assessment = 'Fresh isolated review traced the settlement callers.'
-			return current
-		},
+for (const oldVersion of [undefined, REVIEW_FLOW_VERSION - 1])
+	test(`an unpublished cached review from flow ${oldVersion ?? 'unspecified'} is reviewed again before publication`, async () => {
+		const f = await fixture()
+		const target = pr()
+		const trigger = triggerFor(target, [])
+		const state = emptyState()
+		state.pending[`1:${trigger}`] = {
+			reviewFlowVersion: oldVersion,
+			trigger,
+			report: report({ pr: target }),
+			readiness: ready(),
+			runDir: join(f.dir, 'runs', 'old-draft'),
+			dismissals: [],
+		}
+		await writeJson(join(f.dir, 'state.json'), state)
+		let reviews = 0
+		const result = await f.run({
+			reviewer: async (_config, packet) => {
+				reviews++
+				const current = report(packet)
+				current.dimensions[0].assessment = 'Fresh isolated review traced the settlement callers.'
+				return current
+			},
+		})
+		assert.deepEqual(result.failed, [])
+		assert.equal(reviews, 1)
+		assert.equal(f.remote.posts.length, 1)
+		assert.match(f.remote.posts[0].body, /Fresh isolated review/)
 	})
-	assert.deepEqual(result.failed, [])
-	assert.equal(reviews, 1)
-	assert.equal(f.remote.posts.length, 1)
-	assert.match(f.remote.posts[0].body, /Fresh isolated review/)
-})
 
 test('an oversized publication retains the completed report without repeating model reviews', async () => {
 	const f = await fixture()
