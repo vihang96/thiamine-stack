@@ -206,7 +206,10 @@ test('tracks new heads after discovery expires and verifies every old finding', 
 	const second = await f.run()
 	assert.equal(second.reviewed.length, 1)
 	assert.match(f.remote.posts[1].body, /lost-retry-state.*fixed/)
-	assert.match(f.remote.posts[1].body, /\| Code organization \| Skipped: A fix inside one function\. \|/)
+	assert.match(
+		f.remote.posts[1].body,
+		/\| Code organization \| Skipped: A fix inside one function\. \|/,
+	)
 	const state = JSON.parse(await readFile(join(f.dir, 'state.json')))
 	assert.equal(state.tracked[1].confidence, 'ready')
 	assert.deepEqual(state.tracked[1].findings, [])
@@ -271,6 +274,54 @@ test('an accepted review with a lost response is reconciled without duplicate pu
 	assert.equal(f.remote.posts.length, 1)
 })
 
+test('an unpublished cached review from the earlier flow is reviewed again before publication', async () => {
+	const f = await fixture()
+	const target = pr()
+	const trigger = triggerFor(target, [])
+	const state = emptyState()
+	state.pending[`1:${trigger}`] = {
+		trigger,
+		report: report({ pr: target }),
+		readiness: ready(),
+		runDir: join(f.dir, 'runs', 'old-draft'),
+		dismissals: [],
+	}
+	await writeJson(join(f.dir, 'state.json'), state)
+	let reviews = 0
+	const result = await f.run({
+		reviewer: async (_config, packet) => {
+			reviews++
+			const current = report(packet)
+			current.dimensions[0].assessment = 'Fresh isolated review traced the settlement callers.'
+			return current
+		},
+	})
+	assert.deepEqual(result.failed, [])
+	assert.equal(reviews, 1)
+	assert.equal(f.remote.posts.length, 1)
+	assert.match(f.remote.posts[0].body, /Fresh isolated review/)
+})
+
+test('an oversized publication retains the completed report without repeating model reviews', async () => {
+	const f = await fixture()
+	let reviews = 0
+	const reviewer = async (_config, packet) => {
+		reviews++
+		return {
+			...report(packet),
+			testEvidence: Array.from({ length: 30 }, (_, index) => `${index}: ${'e'.repeat(900)}`),
+		}
+	}
+	const first = await f.run({ reviewer })
+	assert.match(first.failed[0].error, /publication limit/)
+	const state = JSON.parse(await readFile(join(f.dir, 'state.json')))
+	assert.equal(Object.values(state.pending)[0].report.testEvidence.length, 30)
+	const second = await f.run({ reviewer, now: new Date(now.getTime() + 3 * 3600000) })
+	assert.match(second.failed[0].error, /publication limit/)
+	assert.equal(reviews, 1)
+	assert.deepEqual(f.remote.posts, [])
+})
+
 test('restores an accepted pending review after a process failure using the durable outbox', async () => {
 	const f = await fixture()
 	const target = pr(),
@@ -330,11 +381,7 @@ test('a report must cover every dimension and tag findings with a reviewed one',
 		/every review dimension/,
 	)
 	assert.throws(
-		() =>
-			validateReport(
-				{ ...base, findings: [{ ...finding, dimension: 'performance' }] },
-				packet,
-			),
+		() => validateReport({ ...base, findings: [{ ...finding, dimension: 'performance' }] }, packet),
 		/not reviewed/,
 	)
 	assert.throws(

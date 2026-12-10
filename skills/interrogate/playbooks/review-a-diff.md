@@ -1,161 +1,99 @@
 ### Review a diff
 
-**Intent, then reviewability, then one dimension at a time.** For a pull request, a branch,
+**Pin the artifact, then orchestrate separate review tasks.** For a pull request, a branch,
 a range of commits, or uncommitted work somebody hands you.
 
-Check the floor in `SKILL.md` first. A small, reversible, one-concern diff gets steps 1 and
-3 and a two-sentence answer, and none of the rest.
+Every PR uses this workflow. Only a genuinely small, reversible non-PR diff can take the
+short path in `SKILL.md`. A request to review authorizes every stage below. Do not prompt
+the user between stages or wait for them to ask about the next dimension.
 
-1. Fix the scope, and say what it is. `git diff origin/HEAD...HEAD` for a branch,
-   `gh pr diff <n>` for a pull request, `git diff HEAD` when the work is uncommitted. If
-   both a range diff and a working tree exist, review both and say so, because the half you
-   skip is where the unfinished part lives.
+These steps address the parent orchestrator. An assigned dimension reviewer executes only
+its canonical brief and returns its evidence-bearing result. It must not recursively run
+this workflow or launch other dimensions. The final verifier receives its own assignment.
 
-2. Take a focus if you were given one. "Check the error handling in the new API", "look at
-   the payment flow". A focus raises the depth on that area and lowers it everywhere else.
-   It does not narrow the scope, because a blocking defect outside the focus still blocks.
-   Say in the review which parts got the deep pass and which got the light one, or the
-   author reads a focused review as a full one.
+1. Pin the scope. Record the head and base commit IDs and capture the complete diff against
+   that base. Use the full PR diff, not just the last commit or changes since a prior review.
+   Fetch before pinning on a rereview. For a branch use `git diff origin/HEAD...HEAD`;
+   for uncommitted work use `git diff HEAD` and preserve that snapshot. If both a range diff
+   and working tree exist, record and review both. Give every task the same snapshot.
 
-3. State the intent in one paragraph, and say where you got it: the description, the commit
-   bodies, the linked issue, the conversation. If none of them say, ask. A diff reviewed
-   with no intent produces design opinions, which is the least useful review shape there
-   is.
+2. State the intent and its source, such as the description, linked issue, or conversation.
+   Include the claims to check, repository instructions, code location, and test commands
+   in a short common brief. Include pinned commits for dependencies in other repositories.
+   Do not pass the author's full reasoning or the parent's conversation history. If intent
+   is unclear, record the uncertainty and review what the artifact establishes.
 
-4. Judge reviewability before content. Is it one concern, or a refactor and a feature
-   travelling together? Does the description describe this change? Are generated files
-   mixed in with hand-written ones? Is it small enough that a careful read is possible? When
-   the answer is no, that is the review. Say what to split and stop, because findings from
-   inside an unreviewable diff will be re-litigated after the split anyway.
+3. Record reviewability limits. Name mixed concerns, generated files, a misleading
+   description, or an unreadable scope. These can be findings. They do not license calling
+   an incomplete review complete; each task must report what it reached and what remains
+   unknown. A focus such as "look closely at error handling" changes depth, not the full
+   pinned artifact. An explicit dimension request changes the set of tasks instead.
 
-5. Pick the dimensions. A pull request is reviewed on up to four dimensions, defined below:
-   correctness, code organization, test coverage, and performance. Read the diff and choose
-   the ones it needs, using each dimension's "Review it when" line. State the choice and one
-   reason for each dimension you skip, before you start. The user can then add one back. If
-   the user named the dimensions, use theirs.
+4. Run the requested dimensions in this order. With no explicit dimension request, run all
+   four. The linked briefs are canonical; use their exact text in delegated tasks rather
+   than rewriting them into a general request to find bugs.
 
-6. Review the chosen dimensions one at a time, in the order below. Finish one before you
-   start the next, and report its findings under its own heading. One question per pass
-   keeps a pass from drifting into the others. A reviewer asked about everything at once
-   returns mostly style, because style is the easiest thing to see. Correctness goes first
-   because its findings change the code that the other dimensions judge.
+   | Order | Task | Canonical brief |
+   | --- | --- | --- |
+   | 1 | Correctness | `dimensions/correctness.md` |
+   | 2 | Code organization | `dimensions/organization.md` |
+   | 3 | Test coverage | `dimensions/tests.md` |
+   | 4 | Performance | `dimensions/performance.md` |
 
-   For a large or high-risk diff, one pass can still be too much for one context. Split
-   that dimension into angles per `playbooks/fan-out-reviewers.md`, then finish with a gap
-   sweep before the next dimension starts.
+   The parent launches one read-only `adversarial-reviewer` task for one dimension, waits
+   for it to finish, and saves its evidence-bearing result before launching the next. Use
+   a new context for each task, with `fork_turns: none` where supported, or a separate
+   process/session with only the packaged brief. Four passes in the parent's context, one
+   task assigned all dimensions, and four parallel tasks do not satisfy this workflow.
 
-7. Add the checks that belong to no single dimension. Name what is in the diff that the
-   intent does not need. Run `playbooks/audit-the-claims.md` over the description and any
-   report. For agent-authored work, also check the list in `SKILL.md` under "Reviewing work
-   an agent produced".
+   Supply the common brief, complete pinned diff, dimension brief, and earlier saved
+   reports to each task. Earlier reports are evidence to verify and a way to avoid duplicate
+   findings; they do not narrow the task to earlier findings or certify another dimension.
+   Keep a result artifact for each task, such as a file in the review's temporary directory,
+   so a clean result and its limits survive synthesis. Require the assessment, paths checked,
+   evidence, findings, unknowns, and actual test results or limitations specified by the
+   brief. Reject a findings-only response to a whole-dimension assignment.
 
-8. Verify before reporting, and before dismissing. Read the enclosing function, grep the
-   callers, run the touched test. Reproduce a finding on the real code path when you can,
-   and label one you could not reproduce. Dismissal needs the same evidence as a finding,
-   since a confidently wrong dismissal is how a real defect gets closed.
+   Each task evaluates whether its dimension applies. A reasoned skip is allowed only
+   under its brief's conditions, such as no runtime effect or no new logic. Save the skipped
+   result with the paths and evidence supporting that conclusion. A small PR does not skip
+   the task itself. If a dimension needs more than one context, split it per
+   `fan-out-reviewers.md` and save its reconciled result before the next dimension begins.
 
-9. Rank, cut, and deliver per `playbooks/deliver-the-review.md`. Open with one table that
-   has a row for every dimension, chosen or skipped:
+5. Check claims outside any one dimension. Name changes the intent does not require. Run
+   `audit-the-claims.md` over the description and reports. For agent-authored work, also
+   check `SKILL.md` under "Reviewing work an agent produced". Preserve these as additional
+   evidence, not a replacement for a missing dimension result.
 
-   | Dimension | Assessment |
-   | --- | --- |
-   | Correctness | one or two sentences: what you checked and what you found |
-   | Code organization | skipped: a one-line fix in an existing function |
+6. Run a final verifier in fresh context after all requested task results are saved. Give
+   it the same pinned artifact, intent, reports, and candidate findings. Require it to check
+   that every requested stage has a substantive result, reconcile duplicates, and verify
+   findings and dismissals against source or a reproduction. Use confirmed, plausible, or
+   refuted, with evidence for each disposition. An earlier stage's assertion is not proof.
+   The verifier cannot substitute for a missing stage, turn an unknown into a clean verdict,
+   or conceal a test that did not run. If a stage is missing or too thin, rerun that stage
+   and save its result before completing verification.
 
-10. Remove any checkout you made for the review, and the local branch you fetched into it.
-    A `git worktree add` from a session's scratchpad is registered in the author's repo and
-    outlives the session, and a later cleanup reads it as somebody's work in review.
+7. Rank, cut, and deliver per `deliver-the-review.md`. Open with the head and base reviewed
+   and a table with a row for each dimension. Distinguish reviewed, skipped with reason,
+   and not requested. Summarize the evidence and limitations, not just finding counts.
+   Then report findings in rank order, verified dismissals, material unknowns, and what
+   would settle them. A concise final answer can link the saved reports; it must not imply
+   broader coverage than those reports establish.
 
-    ```sh
-    git -C "$repo" worktree remove --force "$checkout" && git -C "$repo" branch -D "pr-$n"
-    ```
-
-## The four dimensions
-
-### Correctness
-
-Does the change do what it says, with no unintended side effects and no unknowns missed?
-
-- **Review it when** the change alters runtime behavior. Skip it only for a diff with no
-  runtime effect, such as comments or docs.
-- **Look for** a reachable input or state that produces a wrong result. Look for a side
-  effect outside the intent: a caller that now gets a different value, state or stored
-  data written in a new shape, a retry that now runs twice, and an old and a new version
-  running side by side during a rollout. For every deleted line, name the invariant it held
-  and find where the new code keeps it.
-- **Unknowns.** List each fact the change depends on but does not establish, such as the
-  shape of production data, the ordering of two events, or how an external API behaves on
-  failure. Check each one, or report it as an unknown with what would settle it.
-- **Leave out** test coverage, which is its own dimension. Do run the tests that exercise a
-  finding.
-- In Claude Code, run the `code-review` skill here. Its output is this dimension's
-  candidate list, not the review.
-
-### Code organization
-
-Does the implementation use the patterns this codebase already uses, in clean, organized
-code?
-
-- **Review it when** the change adds or moves a module, an abstraction, a public function,
-  or more than a few lines of new logic. Skip it for a fix inside one existing function.
-- **Look for** a second answer to a question the codebase already answers. Quote the
-  existing pattern and where it lives. The `consistency` skill owns that search. Look for logic in
-  the wrong layer, a helper that duplicates one that exists, and two code paths that must
-  now stay in sync by hand. Look for scaffolding, dead branches, and names that describe
-  history instead of behavior.
-- **A finding names its cost.** That cost is the change it makes hard, the state it lets
-  drift, or the caller it will surprise. Without a cost it is a preference, and `SKILL.md` drops those.
-- Load the `unslop-*` skill for the diff's language. Its rules are the standard here.
-
-### Test coverage
-
-Do the tests prove the behavior the change claims, at the right level?
-
-- **Review it when** the change alters behavior or adds tests. Skip it for a diff with no
-  behavior change and no test change.
-- **Property tests** belong where behavior holds across a range of inputs: ordering,
-  idempotency, round trips, limits, and state machines.
-- **Integration tests** belong where the change crosses a boundary: a database, a queue,
-  another process, a network call, or concurrent work.
-- **Example tests** belong only where one case is worth naming, such as a regression or a
-  case the spec calls out. A pile of fixed examples where a property was needed is a
-  finding, because it covers the cases somebody thought of and nothing else.
-- **Look for** claimed behavior that no test covers. Look for a test that would still pass
-  if the behavior broke: one that asserts a log line, a mock's return value, or only that
-  nothing threw. Where it is cheap, break the code and confirm the test fails. Look for
-  tests left over from an approach the change replaced.
-
-### Performance
-
-Is the implementation bounded and fast enough at production size?
-
-- **Review it when** the change adds or alters a loop, a query, a batch, a retry, a queue,
-  a cache, a lock or connection held across a wait, a payload sent to a model or a user, or
-  code on a hot path. Skip it otherwise.
-- **Name the bound** for each of those: the most items, attempts, bytes, or seconds it can
-  take. An unbounded one is a finding once you name the input that grows it.
-- **Look for** a limit applied before the ordering that picks the right rows. Look for
-  retries that multiply when two layers both retry. Look for a connection or lock held
-  while awaiting something slow, which starves a pool. Look for a payload truncated before
-  it reaches its reader, and for work repeated per item that could run once.
-- **A finding names the load and the result.** The load is the input size or traffic. The
-  result is the latency, exhaustion, or cost that follows.
+8. Remove any checkout and local branch created only for this review after saving the
+   results outside that checkout. A registered worktree outlives the session, so leaving
+   it behind makes it look like work in progress.
 
 ## Rereview a new head
 
-On every rereview, fetch the current head and base, and review the whole PR diff against
-that base, across every chosen dimension. The diff since the last reviewed head shows where
-to look first. It does not replace the full review, because a fix can break code it never
-touched.
+Fetch and pin the current head and base, then rerun the workflow over the complete PR diff.
+The diff since the last reviewed head shows where to look first; it does not replace the
+full artifact. A fix can break code outside its hunks.
 
-- Choose the dimensions again. A new head that adds a query or a module can need a
-  dimension the first review skipped.
-- Give every earlier finding a disposition with current evidence: fixed, still open, or no
-  longer applicable. Trace or run the path for each one marked fixed.
-- Look for defects beyond the fixes.
-- Open with the head and base you reviewed and the dimension table, for example: "Reviewed
-  `<head>` against `<base>` across all four dimensions."
+Give every earlier finding a disposition with current evidence: fixed, still open, or no
+longer applicable. Trace or run each path marked fixed, and look beyond the fixes. A
+previously skipped dimension must assess applicability again on the new artifact.
 
-**Reply:** the scope you reviewed, the intent and where it came from, the dimension table,
-then for each chosen dimension its findings in rank order. Then what you dismissed and why,
-and what you did not reach.
+**Reply:** the pinned scope, intent and source, dimension table, ranked findings, verified
+dismissals, test evidence, and material unknowns. Include where the saved stage reports live.

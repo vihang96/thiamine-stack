@@ -1,23 +1,26 @@
 ### Fan out reviewers
 
-**Fresh context is the mechanism, not the parallelism.** For high-stakes changes, for a
-harness with no built-in diff review, and for "tear this apart" or "find the blind spots".
+**Fresh context is the mechanism, not the parallelism.** Every PR review starts with the
+serial dimension workflow in `review-a-diff.md`. This playbook splits a dimension too
+large for one context, or assigns independent angles to a plan or design.
 
-This is the heaviest shape in the skill, so check the floor in `SKILL.md` before reaching
-for it. A small reversible diff has few angles to take, and spawning six reviewers over it
-returns six reviewers' worth of nits.
+Extra angles are optional; the four separate dimension tasks for a PR are not. The short
+path in `SKILL.md` applies only to small reversible non-PR diffs.
 
 A reviewer that shares the author's context inherits the author's blind spots. That is the
 whole reason to spawn one, and the reason a second pass in the same session is worth less
 than a first pass somewhere else. `fan-out-work` owns the mechanics, and its
 `playbooks/read-fanout.md` is the general shape; this covers what is specific to reviewing.
 
-1. Package the grounding once. Intent, the diff, the base commit, where the code lives, and
-   how to run the tests. When the change depends on another repo, fetch that repo's default
+1. Package the grounding once. Intent, the complete diff, the pinned head and base commits,
+   where the code lives, and how to run the tests. When the change depends on another repo,
+   fetch that repo's default
    branch and put its commit in the grounding. A reviewer left to find the dependency on its
    own checks whatever is checked out, and its finding goes stale without anyone noticing.
-   Every reviewer gets the identical grounding. The diversity comes from the angle you
-   assign, not from telling them different things.
+   Every reviewer gets the identical grounding. For a diff, include the canonical brief
+   from `dimensions/` for the current dimension. Give it earlier saved stage reports as evidence to
+   verify and to avoid duplicates, not the author's full reasoning or conversation history.
+   The diversity comes from the angle you assign, not from different artifact snapshots.
 
 2. Split by angle, never by directory. Lanes given a slice of the same question return
    overlapping halves of one answer. Angles that carry their weight:
@@ -30,9 +33,10 @@ than a first pass somewhere else. `fan-out-work` owns the mechanics, and its
    - The tests: what they assert, and which claimed behaviour nothing covers.
    - Data and migrations: what is already written in the old shape.
 
-   That list is for a diff. On a pull request, the dimensions in `review-a-diff.md` decide
-   what gets reviewed, and these angles split one dimension that is too large for a single
-   context. Most of them split correctness. The tests angle belongs to test coverage.
+   That list is for a diff. On a PR, these angles split only the current dimension from
+   `review-a-diff.md`. Most split correctness; the tests angle belongs to the tests task.
+   Never fan out correctness, organization, tests, and performance together. Finish and
+   save the current dimension's reconciled evidence before starting the next one.
 
    For a plan or a design, take one angle per concern the design
    raises, and add two angles that its own sections do not suggest: fit with planned work
@@ -51,9 +55,11 @@ than a first pass somewhere else. `fan-out-work` owns the mechanics, and its
    here only when nothing ships one, and give it the rule that keeps it useful: an untrusted
    input traced to the sink it reaches, not a category name.
 
-3. Spawn read-only, one angle per agent, all in one message. Use the
-   `adversarial-reviewer` agent, whose disposition and return contract are already written.
-   A forked agent, or any lane that inherits this session's context, is not fresh context.
+3. Spawn read-only, one angle per agent. Angles within the current dimension may run in
+   parallel; PR dimensions run serially. Keep the plan's ordered passes above serial too.
+   Use the `adversarial-reviewer` agent, whose narrow-angle and whole-dimension return
+   contracts differ. Use `fork_turns: none` where supported, or separate processes/sessions
+   with only the packaged brief. A task inheriting the parent's context is not fresh context.
    Where the harness lets you choose models, put different families on different angles;
    model diversity is a second independent source of blind spots for free.
 
@@ -82,7 +88,11 @@ than a first pass somewhere else. `fan-out-work` owns the mechanics, and its
    on it. No re-deriving, no re-confirming. An empty sweep is a good result.
 
 9. Say what nobody covered. A gap in a parallel sweep is invisible, because every lane
-   reports success at its own slice.
+   reports success at its own slice. For a PR, save the dimension assessment, paths checked,
+   evidence, findings, unknowns, and actual test evidence or limitations. An angle's clean
+   result cannot certify its whole dimension, and a dimension cannot certify another one.
+   After all requested dimensions, run the final verifier in `review-a-diff.md`; it cannot
+   replace a missing stage or hide an unknown.
 
 **Reply:** the angles and who ran them, consensus findings first, the ranked list, the
 dismissals left visible so they can be overruled, whether the verify pass ran, and what no

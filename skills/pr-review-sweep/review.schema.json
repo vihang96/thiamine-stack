@@ -24,14 +24,15 @@
 			"items": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["name", "reviewed", "assessment"],
+				"required": ["name", "reviewed", "assessment", "evidence"],
 				"properties": {
 					"name": {
 						"type": "string",
 						"enum": ["correctness", "organization", "tests", "performance"]
 					},
 					"reviewed": { "type": "boolean" },
-					"assessment": { "type": "string" }
+					"assessment": { "type": "string" },
+					"evidence": { "type": "array", "items": { "type": "string" } }
 				}
 			}
 		},

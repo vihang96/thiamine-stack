@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: "Reviews an artifact somebody else produced, a human or an agent, and returns feedback precise enough to act on: a plan, a design, a diff, a pull request, or an agent's report. Decides what earns a finding, ranks what is left, stops before the nits, and says plainly when there is nothing to report. Use when reviewing a PR or a diff before merging, including on correctness, side effects, code organization, test coverage, or performance, when rereviewing a PR's new head, when asked to critique or stress test a plan, before handing your own design, plan or contract to reviewers, when checking whether an agent's work is what it claims, and for review this, tear this apart, or find the blind spots."
+description: "Reviews an artifact somebody else produced, a human or an agent, and returns feedback precise enough to act on: a plan, a design, a diff, a pull request, or an agent's report. Orchestrates every PR review as separate serial fresh-context tasks for correctness, organization, tests, and performance, then verifies the results. Uses the requested dimensions for a focused review. Use when reviewing a PR or a diff before merging, when rereviewing a PR's new head, when asked to critique or stress test a plan, before handing your own design, plan or contract to reviewers, when checking whether an agent's work is what it claims, and for review this, tear this apart, or find the blind spots."
 owns: "judging an artifact, someone else's or your own before it goes to reviewers, and the feedback that goes back"
 see_also: [fan-out-work, branch-to-pr, post-implementation, pre-implementation, unslop-prose, technical-writing, adversarial-reviewer, pr-review-sweep]
 ---
@@ -32,11 +32,18 @@ that cannot be undone by a second pass. The second is size, below.
 
 ## Scale to the change
 
-Most reviews are one pass. Read the diff, read the enclosing function, say what you found.
-Everything below this section is for the changes that earn it, and running it on a rename
-produces a verdict longer than the change, which is its own kind of noise.
+Every PR review follows `playbooks/review-a-diff.md`, including a small PR and every
+rereview. The parent runs correctness, organization, tests, and performance as four
+separate, serial tasks with fresh context. If the user explicitly requests dimensions,
+run that set in the same order. A request to review authorizes the whole workflow;
+continue between stages without asking the user to request the next one.
 
-Take the short path when all three hold:
+This orchestration belongs to the parent receiving the review request. A reviewer assigned
+one dimension executes only that dimension's brief and returns its result. It does not
+start the full workflow or spawn the other dimension tasks. The final verifier is a
+separate task after the parent has saved all requested results.
+
+Take the short path only for a non-PR diff when all three hold:
 
 - **Small and one concern**, readable in a sitting without a map.
 - **Reversible.** A revert puts things back. No migration, no deploy ordering, no data
@@ -59,10 +66,12 @@ because that is the only thing separating a short review from a skipped one.
 - Generated files or a lockfile edited by hand.
 
 A one-line change to any of these is where the expensive defects live, and being small is
-why nobody looks. A diff that touches one gets `playbooks/review-a-diff.md` in full,
-including its diff review and running the touched test. When a checkout exists, writing
-"I did not run the tests" in the review does not replace running them. `fan-out-work` makes the same argument about its own floor in
-`Serial first`, from the other side: below the floor the machinery loses to a plain pass.
+why nobody looks. A diff that touches one gets `playbooks/review-a-diff.md` in full.
+Run relevant tests in the coverage task; other tasks run targeted reproductions for
+concrete candidates. General suite setup does not belong in correctness. Honor an explicit
+request to exclude test execution and preserve that limitation. `fan-out-work` makes the
+same argument about its own floor in `Serial first`, from the other side: below the floor
+the machinery loses to a plain pass.
 
 The floor is a starting guess, not a commitment. If the short path turns up anything you
 cannot trace inside the file in front of you, stop and take the long path.
@@ -98,8 +107,9 @@ verifier that returns confirmed, plausible, or refuted, and drops the refuted on
 covers reuse, simplification, efficiency, altitude, and `CLAUDE.md` conventions, scales its
 own breadth with the effort level, and can post findings inline with `--comment`.
 
-Run it during the correctness dimension in `playbooks/review-a-diff.md`. Take its output as
-that dimension's candidate list, not as the review. Writing a second
+Run it inside the correctness task in `playbooks/review-a-diff.md`. Take its output as
+that dimension's candidate list. It cannot complete the organization, tests, or performance
+tasks, even when it comments on those topics. Writing a second
 line-level bug hunter here would be exactly the second answer that `consistency` exists to
 prevent.
 
@@ -110,9 +120,11 @@ Four things it does not do, which is what the rest of this skill is for.
 - Whether the author's claims are true. "Tested against staging" is a claim, not evidence.
 - The verdict and the delivery. What blocks, what to say, and whether to approve.
 
-Codex and Cursor ship no equivalent, so there run the angles yourself per
-`playbooks/fan-out-reviewers.md`. Say which of the two happened, because a single-pass
-review and a verified fan-out are not the same evidence and should not read the same.
+Codex and Cursor ship no equivalent, so use the separate dimension tasks in
+`playbooks/review-a-diff.md`. `playbooks/fan-out-reviewers.md` describes how to split a
+dimension further when needed. An all-purpose bug hunt followed by four summary headings
+does not complete the four tasks. The saved result of each task must show what it checked,
+including when it found nothing.
 
 ## What earns a finding
 
@@ -194,7 +206,7 @@ Load the one that matches the diff rather than re-deriving its criteria here.
 | --- | --- |
 | A plan, design, spec, or RFC, before any code exists | `playbooks/review-a-plan.md` |
 | A diff, a branch, or a pull request, reviewed on correctness, code organization, test coverage, and performance, and every rereview of a new head | `playbooks/review-a-diff.md` |
-| The stakes justify more than one pass, or the harness has no diff review | `playbooks/fan-out-reviewers.md` |
+| A review dimension needs several angles, or a plan needs independent reviewers | `playbooks/fan-out-reviewers.md` |
 | The artifact asserts things: a PR description, an agent's report, a test plan | `playbooks/audit-the-claims.md` |
 | Findings exist and have to reach the author | `playbooks/deliver-the-review.md` |
 
@@ -244,5 +256,6 @@ Run this against your own review, before it goes out.
 5. For each finding, would the author know what to do next?
 6. Did you say what you did not check?
 7. If everything you found is a nit, did you say the artifact is fine?
-8. Was the review proportionate? A small, reversible change should have cost the author two
-   sentences, not a verdict block.
+8. For a PR, did each requested dimension finish as its own fresh-context task, with a saved
+   result, before final verification? Did the final answer preserve every material unknown?
+9. Was the review proportionate? A small, reversible non-PR diff can take the short path.

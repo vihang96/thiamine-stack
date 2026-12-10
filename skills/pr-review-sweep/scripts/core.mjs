@@ -115,7 +115,7 @@ const DIMENSION_NAMES = {
 	performance: 'Performance',
 }
 
-export function validateReport(report, packet) {
+export function validateReport(report, packet, dimensions = DIMENSIONS) {
 	if (report.status !== 'complete' || report.allMaterialHunksReviewed !== true)
 		throw new Error('Review is incomplete')
 	if (report.headSha !== packet.pr.head.sha || report.baseSha !== packet.pr.base.sha)
@@ -123,17 +123,24 @@ export function validateReport(report, packet) {
 	text(report.summary, 'summary', 2000)
 	if (
 		!Array.isArray(report.dimensions) ||
-		report.dimensions.length !== DIMENSIONS.length ||
-		DIMENSIONS.some((name) => report.dimensions.filter((item) => item.name === name).length !== 1)
+		report.dimensions.length !== dimensions.length ||
+		dimensions.some((name) => report.dimensions.filter((item) => item.name === name).length !== 1)
 	)
 		throw new Error('Report every review dimension once')
 	for (const item of report.dimensions) {
 		if (typeof item.reviewed !== 'boolean') throw new Error('Invalid dimension')
 		text(item.assessment, 'dimension assessment', 600)
 	}
-	const reviewed = new Set(report.dimensions.filter((item) => item.reviewed).map((item) => item.name))
-	if (!reviewed.has('correctness')) throw new Error('Correctness was not reviewed')
-	if (!Array.isArray(report.findings) || report.findings.length > 8)
+	const reviewed = new Set(
+		report.dimensions.filter((item) => item.reviewed).map((item) => item.name),
+	)
+	if (
+		dimensions.includes('correctness') &&
+		!reviewed.has('correctness') &&
+		!report.dimensions.find((item) => item.name === 'correctness').evidence?.length
+	)
+		throw new Error('Correctness was not reviewed')
+	if (!Array.isArray(report.findings) || report.findings.length > dimensions.length * 8)
 		throw new Error('Invalid findings')
 	const paths = new Set(packet.files.map((file) => file.filename))
 	const ids = new Set()
@@ -174,7 +181,8 @@ export function validateReport(report, packet) {
 	if (previous.some((finding) => !dispositions.has(finding.id)))
 		throw new Error('An earlier finding was not re-reviewed')
 	for (const name of ['testEvidence', 'limitations']) {
-		if (!Array.isArray(report[name]) || report[name].length > 30) throw new Error(`Invalid ${name}`)
+		if (!Array.isArray(report[name]) || report[name].length > (dimensions.length === 1 ? 30 : 150))
+			throw new Error(`Invalid ${name}`)
 		report[name].forEach((value) => text(value, name, 1000))
 	}
 	if (!report.testEvidence.length && !report.limitations.some((value) => /test/i.test(value)))
