@@ -60,10 +60,12 @@ function stage(name, packet) {
 }
 
 function verification(stages) {
+	const report = structuredClone(stages.correctness)
+	delete report.dimensions
+	delete report.allMaterialHunksReviewed
 	return {
-		...structuredClone(stages.correctness),
+		...report,
 		summary: 'Verified the candidates against their reproductions.',
-		dimensions: dimensions.flatMap((name) => structuredClone(stages[name].dimensions)),
 		findings: dimensions.flatMap((name) => structuredClone(stages[name].findings)),
 		previousFindings: dimensions.flatMap((name) => structuredClone(stages[name].previousFindings)),
 		testEvidence: ['Verification reproduction passes.'],
@@ -248,6 +250,10 @@ test('reviewer runs four scoped reviews in order before verification and retains
 		for (const filename of ['prompt.txt', 'schema.json', 'review.json', 'codex.log'])
 			assert.ok(artifacts.includes(filename), `${call.name} retains ${filename}`)
 		const received = await f.received(call.name)
+		assert.deepEqual(
+			received.schema.properties.findings.items.properties.path.enum,
+			f.packet.files.map((file) => file.filename),
+		)
 		assert.equal(await readFile(join(dirname(call.output), 'prompt.txt'), 'utf8'), received.prompt)
 		assert.match(
 			await readFile(join(dirname(call.output), 'codex.log'), 'utf8'),
@@ -257,9 +263,63 @@ test('reviewer runs four scoped reviews in order before verification and retains
 			const shape = received.schema.properties.dimensions
 			assert.deepEqual(shape.items.properties.name.enum, [call.name])
 			assert.ok(shape.items.required.includes('evidence'))
+			assert.ok(received.schema.required.includes('allMaterialHunksReviewed'))
+		} else {
+			for (const field of ['dimensions', 'allMaterialHunksReviewed']) {
+				assert.equal(Object.hasOwn(received.schema.properties, field), false)
+				assert.equal(received.schema.required.includes(field), false)
+			}
+			assert.equal(received.schema.additionalProperties, false)
 		}
 	}
 	assert.equal((await readdir(f.runDir)).includes('scratch'), false)
+})
+
+test('each reviewer subprocess receives only its canonical brief exactly once', async () => {
+	const briefs = Object.fromEntries(
+		await Promise.all(
+			order.map(async (name) => [
+				name,
+				await readFile(
+					new URL(
+						name === 'verification'
+							? '../../interrogate/playbooks/verify-candidates.md'
+							: `../../interrogate/playbooks/dimensions/${name}.md`,
+						import.meta.url,
+					),
+					'utf8',
+				),
+			]),
+		),
+	)
+	const f = await fixture()
+	await f.run()
+	for (const name of order) {
+		const { prompt } = await f.received(name)
+		if (name !== 'verification')
+			assert.match(prompt, new RegExp(`ASSIGNED REVIEW DIMENSION: ${name}`))
+		for (const other of order) {
+			assert.equal(
+				prompt.split(briefs[other]).length - 1,
+				other === name ? 1 : 0,
+				`${name} receives only its own canonical brief, once`,
+			)
+		}
+	}
+})
+
+test('an empty pinned diff cannot produce findings in any reviewer schema', async () => {
+	const f = await fixture()
+	f.packet.pr.base.sha = f.packet.pr.head.sha
+	f.packet.files = []
+	for (const report of Object.values(f.reports)) report.baseSha = f.packet.pr.head.sha
+	const result = await f.run()
+	assert.deepEqual(result.findings, [])
+	for (const name of order) {
+		const { schema } = await f.received(name)
+		assert.equal(schema.properties.findings.maxItems, 0)
+		assert.equal('enum' in schema.properties.findings.items.properties.path, false)
+	}
 })
 
 test('final result preserves stage assessments, evidence, limitations, and test results', async () => {
@@ -276,12 +336,40 @@ test('final result preserves stage assessments, evidence, limitations, and test 
 	}
 	assert.ok(result.limitations.includes(final.limitations[0]))
 	assert.ok(result.testEvidence.includes(final.testEvidence[0]))
+	assert.equal(result.allMaterialHunksReviewed, true)
+	const retained = JSON.parse(
+		await readFile(join(f.runDir, 'stages', 'verification', 'review.json'), 'utf8'),
+	)
+	assert.deepEqual(retained, final)
+	for (const field of ['dimensions', 'allMaterialHunksReviewed'])
+		assert.equal(Object.hasOwn(retained, field), false)
 	assert.deepEqual(JSON.parse(await readFile(join(f.runDir, 'review.json'), 'utf8')), result)
+})
+
+test('empty verification evidence cannot erase the validated stages evidence and limitations', async () => {
+	const f = await fixture()
+	for (const name of dimensions) {
+		f.reports[name].testEvidence.push('The shared pinned-checkout regression passes.')
+		f.reports[name].limitations.push('The shared live dependency was not exercised.')
+	}
+	const final = verification(f.reports)
+	final.testEvidence = []
+	final.limitations = []
+	const result = await f.run({ final })
+	for (const field of ['testEvidence', 'limitations'])
+		assert.deepEqual(result[field], [
+			...new Set(dimensions.flatMap((name) => f.reports[name][field])),
+		])
+	assert.deepEqual(
+		JSON.parse(await readFile(join(f.runDir, 'stages', 'verification', 'review.json'), 'utf8')),
+		final,
+	)
 })
 
 test('verification cannot replace the assessments produced by the dimension reviews', async () => {
 	const f = await fixture()
 	const final = verification(f.reports)
+	final.dimensions = dimensions.flatMap((name) => structuredClone(f.reports[name].dimensions))
 	final.dimensions[0].assessment = 'Verifier replacement assessment.'
 	await assert.rejects(f.run({ final }), /dimension|assessment/i)
 	assert.deepEqual(
@@ -290,6 +378,56 @@ test('verification cannot replace the assessments produced by the dimension revi
 	)
 	assert.equal((await readdir(f.runDir)).includes('review.json'), false)
 })
+
+for (const [name, change, message] of [
+	[
+		'unchanged stage assessments supplied by the verifier',
+		(report, reports) => {
+			report.dimensions = dimensions.flatMap((name) => structuredClone(reports[name].dimensions))
+		},
+		/dimension|verifier|field/i,
+	],
+	[
+		'stage coverage supplied by the verifier',
+		(report) => {
+			report.allMaterialHunksReviewed = true
+		},
+		/allMaterialHunksReviewed|coverage|verifier|field/i,
+	],
+	[
+		'incomplete verifier status',
+		(report) => {
+			report.status = 'incomplete'
+		},
+		/incomplete/i,
+	],
+	[
+		'a verifier with a different head',
+		(report) => {
+			report.headSha = 'a'.repeat(40)
+		},
+		/SHA|head/i,
+	],
+	[
+		'a verifier with a different base',
+		(report) => {
+			report.baseSha = 'b'.repeat(40)
+		},
+		/SHA|base/i,
+	],
+]) {
+	test(`verification rejects ${name}`, async () => {
+		const f = await fixture()
+		const final = verification(f.reports)
+		change(final, f.reports)
+		await assert.rejects(f.run({ final }), message)
+		assert.deepEqual(
+			(await f.calls()).map((item) => item.name),
+			order,
+		)
+		assert.equal((await readdir(f.runDir)).includes('review.json'), false)
+	})
+}
 
 test('a dimension that does not apply retains its concrete skip assessment', async () => {
 	const f = await fixture()
@@ -624,6 +762,18 @@ for (const [name, change] of [
 		assert.equal((await readdir(f.runDir)).includes('review.json'), false)
 	})
 }
+
+test('incomplete verification does not require a forced disposition for an unresolved candidate', async () => {
+	const f = await fixture()
+	f.reports.correctness.findings = [finding('correctness')]
+	const final = verification(f.reports)
+	final.status = 'incomplete'
+	final.findings = []
+	final.candidateDispositions = []
+	final.limitations = ['The candidate requires a database not available to this reviewer.']
+	await assert.rejects(f.run({ final }), /verification is incomplete/i)
+	assert.equal((await readdir(f.runDir)).includes('review.json'), false)
+})
 
 test('verification can refute a candidate and merge a duplicate into a confirmed survivor', async () => {
 	const f = await fixture()

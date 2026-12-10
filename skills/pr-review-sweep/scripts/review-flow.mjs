@@ -22,7 +22,10 @@ function stagePacket(packet, name) {
 	}
 }
 
-function scopePriorFindings(schema, packet) {
+function scopePacketSchema(schema, packet) {
+	const paths = packet.files.map((file) => file.filename)
+	if (paths.length) schema.properties.findings.items.properties.path.enum = paths
+	else schema.properties.findings.maxItems = 0
 	const ids = packet.previous?.findings.map((item) => item.id) ?? []
 	schema.properties.previousFindings.minItems = ids.length
 	schema.properties.previousFindings.maxItems = ids.length
@@ -36,13 +39,16 @@ function stageSchema(schema, name, packet) {
 	dimensions.minItems = 1
 	dimensions.maxItems = 1
 	dimensions.items.properties.name.enum = [name]
-	dimensions.items.properties.evidence = { type: 'array', items: { type: 'string' } }
 	result.properties.findings.items.properties.dimension.enum = [name]
-	return scopePriorFindings(result, packet)
+	return scopePacketSchema(result, packet)
 }
 
 function verificationSchema(schema, packet) {
 	const result = structuredClone(schema)
+	for (const field of ['dimensions', 'allMaterialHunksReviewed']) {
+		delete result.properties[field]
+		result.required = result.required.filter((name) => name !== field)
+	}
 	result.required.push('candidateDispositions')
 	result.properties.candidateDispositions = {
 		type: 'array',
@@ -58,7 +64,7 @@ function verificationSchema(schema, packet) {
 			},
 		},
 	}
-	return scopePriorFindings(result, packet)
+	return scopePacketSchema(result, packet)
 }
 
 function validateStage(report, packet, name) {
@@ -82,6 +88,9 @@ function validateStage(report, packet, name) {
 }
 
 function reconcile(report, stages, packet) {
+	if (report.status !== 'complete') throw new Error('Final verification is incomplete')
+	if ('dimensions' in report || 'allMaterialHunksReviewed' in report)
+		throw new Error('Verifier returned stage-owned assessment fields')
 	const candidates = new Map(
 		stages.flatMap((stage) => stage.findings.map((item) => [item.id, item])),
 	)
@@ -122,13 +131,21 @@ function reconcile(report, stages, packet) {
 		)
 			throw new Error('Final finding was not confirmed in its review dimension')
 	}
-	const dimensions = stages.flatMap((stage) => stage.dimensions)
-	if (!isDeepStrictEqual(report.dimensions, dimensions))
-		throw new Error('Verifier changed a dimension assessment')
-	for (const field of ['testEvidence', 'limitations'])
-		report[field] = [...new Set([...stages.flatMap((stage) => stage[field]), ...report[field]])]
 	const { candidateDispositions, ...result } = report
-	return validateReport(result, packet)
+	return validateReport(
+		{
+			...result,
+			allMaterialHunksReviewed: stages.every((stage) => stage.allMaterialHunksReviewed),
+			dimensions: stages.flatMap((stage) => stage.dimensions),
+			testEvidence: [
+				...new Set([...stages.flatMap((stage) => stage.testEvidence), ...report.testEvidence]),
+			],
+			limitations: [
+				...new Set([...stages.flatMap((stage) => stage.limitations), ...report.limitations]),
+			],
+		},
+		packet,
+	)
 }
 
 export async function runReviewFlow({ packet, runDir, prompt, invoke }) {
@@ -169,10 +186,9 @@ Read ${packetPath} and the full pinned pr.diff. Review only ${name}. The other d
 
 ${brief}
 
-Prior completed stage reports: ${files.length ? files.join(', ') : 'none'}. Read them as evidence to verify and to avoid duplicate findings; do not take a clean result as approval. Return additional evidence about an earlier finding in your assessment rather than report it twice.
-Return exactly one dimensions row named ${name}, with evidence listing the files, paths, assertions, experiments, or bounds actually checked. A passing-test count alone is not a coverage assessment. If this dimension does not apply, set reviewed=false and give the concrete reason. Missing access or unfinished work is incomplete, not a skip.
-Only findings in the scoped packet.previous.findings are tracked prior findings. Return exactly one disposition for each of those IDs. Discussion and earlier stages are not packet.previous. If that list is empty, previousFindings must be []. Preserve tracked IDs; give new findings stable lowercase IDs. List unknown assumptions and unverified limits in limitations even when there are no findings. Record actual test evidence or explicitly explain why tests were not run in limitations.
-Do not edit another stage's artifacts. Return only JSON satisfying the supplied schema.
+Completed stage reports: ${files.length ? files.join(', ') : 'none'}.
+For the supplied schema, reviewed=false means the brief's skip conditions apply; unfinished or inaccessible material requires status=incomplete. Use previousFindings only for the scoped packet.previous.findings and preserve their IDs; an empty list requires []. Give new findings stable lowercase IDs. Use testEvidence and limitations for the brief's test results and limits.
+Do not edit another stage's artifacts.
 `
 		const { report, outputPath } = await run(name, body, stageSchema(schema, name, scopedPacket))
 		const validated = structuredClone(validateStage(report, scopedPacket, name))
@@ -180,13 +196,18 @@ Do not edit another stage's artifacts. Return only JSON satisfying the supplied 
 		stages.push(validated)
 		files.push(outputPath)
 	}
+	const verificationBrief = await readFile(
+		resolve(dimensionRoot, '../verify-candidates.md'),
+		'utf8',
+	)
 	const body = `${prompt}
 
 FINAL VERIFICATION
-All four review stages have completed separately. Read the original packet ${join(runDir, 'packet.json')} and the reports ${files.join(', ')}. Inspect the source to verify their candidates. This task reconciles those results; it does not replace or rerun the four review stages.
-Return exactly the stages' four dimensions rows unchanged, including their evidence. Preserve their limitations and test evidence. Verify every stage finding and return one candidateDispositions entry for each normalized ID: confirmed if retained with the same ID, refuted only with source or reproduction evidence, or duplicate with duplicateOf pointing to a confirmed retained ID. Never silently drop a candidate or introduce a finding that no stage reported. A duplicate group containing a tracked prior finding must retain its prior ID while that finding remains open.
-Return prior-finding dispositions only for IDs in the original packet.previous.findings. Discussion comments are evidence, not tracked findings. If packet.previous is null or has no findings, previousFindings must be []. Reconcile each tracked disposition against the current source, preserving still-open IDs. Unknown assumptions remain limitations rather than disappearing into a clean verdict. Return incomplete if you cannot verify material work.
-Return only JSON satisfying the supplied schema.
+Read the original packet ${join(runDir, 'packet.json')} and the completed stage reports ${files.join(', ')}.
+
+${verificationBrief}
+
+Use candidateDispositions for the saved candidate IDs and previousFindings for the original packet.previous.findings. Use testEvidence and limitations for new verification observations.
 `
 	const { report, outputPath } = await run('verification', body, verificationSchema(schema, packet))
 	for (let index = 0; index < files.length; index++)

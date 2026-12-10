@@ -66,12 +66,17 @@ const names = ['correctness', 'organization', 'tests', 'performance'];
 const dimensions = name === 'verification'
   ? (await Promise.all(names.map(async (item) => JSON.parse(await readFile(join(dir, 'stages', item, 'review.json'), 'utf8'))))).flatMap((item) => item.dimensions)
   : [{ name, reviewed: true, assessment: 'Reviewed the empty fixture.', evidence: ['The pinned fixture has no changed files.'] }];
-await writeFile(output, JSON.stringify({
+const report = {
   status: 'complete', headSha: '${sha}', baseSha: '${sha}', allMaterialHunksReviewed: true,
   summary: 'Reviewed fixture.', dimensions, findings: [], previousFindings: [],
   testEvidence: [], limitations: ['Tests are unnecessary for the empty fixture.'],
   ...(name === 'verification' ? { candidateDispositions: [] } : {}),
-}));
+};
+if (name === 'verification') {
+  delete report.dimensions;
+  delete report.allMaterialHunksReviewed;
+}
+await writeFile(output, JSON.stringify(report));
 ${outcome === 'timeout' ? 'setInterval(() => {}, 1000);' : `process.exitCode = ${outcome === 'success' ? 0 : 1};`}
 `,
 		)

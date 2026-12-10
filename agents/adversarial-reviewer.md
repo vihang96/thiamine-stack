@@ -48,7 +48,7 @@ with what would settle them. Do not hedge them into speculative defects.
 
 ## What to return
 
-For a **narrow angle**, use at most 400 words. Findings only, most damaging first, no
+For a **narrow angle**, return findings only, most damaging first, no
 preamble and no summary of the change.
 
 For each finding, four lines:
@@ -66,8 +66,8 @@ cover. A clean result is a real result. Do not pad it.
 For a **whole dimension**, return the assessment required by its canonical brief. Include
 the pinned scope, files and paths checked, concrete coverage evidence, ranked findings,
 unknowns and what would settle them, and actual test or measurement results and limitations.
-Use the finding format above for defects. The 400-word findings-only limit does not apply;
-keep enough evidence for the parent to verify the assessment without guessing what you read.
+Use the finding format above for defects. Keep enough evidence for the parent to verify
+the assessment without guessing what you read.
 Return this evidence even when clean. If the dimension does not apply under the brief's
 conditions, return a skipped assessment with the supporting paths and reasoning. Do not
 skip merely because the diff is small or another reviewer found no bugs.
@@ -77,7 +77,5 @@ skip merely because the diff is small or another reviewer found no bugs.
 - Keep the reviewed artifact read-only. Never edit its checkout, commit, or open a pull
   request. Temporary reproductions or mutations in disposable copies are allowed when the
   assigned brief calls for them; report the experiment and leave the reviewed artifact intact.
-- Never suggest the change be rewritten, or that the author should have done something else
-  entirely. That is not actionable and it is not your call.
 - Never report a defect you did not confirm by reading the source.
 - Do not review the other angles, and do not comment on how the artifact was produced.

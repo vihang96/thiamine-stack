@@ -4,8 +4,7 @@ Prompts that must load this skill, and near-misses that must not.
 
 ## Should fire
 
-- review this PR, with no follow-up prompts needed to run correctness, organization, tests,
-  and performance as separate serial tasks
+- review this PR
 - rereview the latest PR head against its base, including all changed files
 - review this PR for correctness, no unintended side effects, and no unknowns missed
 - next review the code organization and whether it uses good patterns
@@ -39,13 +38,11 @@ Prompts that must load this skill, and near-misses that must not.
 
 ## Fires alongside fan-out-work
 
-Whenever one dimension is spread across parallel reviewers. That skill owns the cut, the
-brief, and the drain. This one owns the serial order of PR dimensions, what a reviewer is
-looking for, which findings survive, and how the result reaches the author. The overlap is
-deliberate and named in both `## Scope` sections.
+Whenever one dimension is spread across parallel reviewers. That skill owns the cut,
+brief, and drain. `playbooks/review-a-diff.md` owns PR orchestration, and
+`playbooks/fan-out-reviewers.md` owns the review-specific split.
 
 ## Fires alongside the harness's own diff review
 
-On a diff, in Claude Code. The built-in review runs inside the correctness task. It cannot
-replace the separate organization, tests, and performance tasks. This skill supplies the
-intent, the claims, the ranking, and the final verification and verdict.
+When a harness supplies a diff review, use it within the workflow in
+`playbooks/review-a-diff.md`.
