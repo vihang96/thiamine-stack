@@ -11,7 +11,7 @@
 
 ## Should not fire
 
-- remember that I work at Kognitos and use uv. `continual-learning` owns facts about the
+- remember that I work on the payments team and use uv. `continual-learning` owns facts about the
   user and the project, which go to memory. This owns behaviour an agent should follow.
 - that approach worked, turn it into a skill. `reflect` owns methods, which are true no
   matter who is asking. This owns preferences, which stop being true for a different person.
