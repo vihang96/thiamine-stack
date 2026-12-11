@@ -281,6 +281,18 @@ test('each reviewer subprocess receives only its canonical brief exactly once', 
 		new URL('../../interrogate/playbooks/prepare-candidates.md', import.meta.url),
 		'utf8',
 	)
+	const angleBriefs = await Promise.all(
+		[
+			['correctness', 'state-and-ownership'],
+			['tests', 'claim-to-assertion'],
+		].map(async ([name, angle]) => [
+			name,
+			await readFile(
+				new URL(`../../interrogate/playbooks/angles/${angle}.md`, import.meta.url),
+				'utf8',
+			),
+		]),
+	)
 	const briefs = Object.fromEntries(
 		await Promise.all(
 			order.map(async (name) => [
@@ -302,6 +314,8 @@ test('each reviewer subprocess receives only its canonical brief exactly once', 
 	for (const name of order) {
 		const { prompt } = await f.received(name)
 		assert.equal(prompt.split(candidateBrief).length - 1, name === 'verification' ? 0 : 1)
+		for (const [owner, angleBrief] of angleBriefs)
+			assert.equal(prompt.split(angleBrief).length - 1, name === owner ? 1 : 0)
 		if (name !== 'verification')
 			assert.match(prompt, new RegExp(`ASSIGNED REVIEW DIMENSION: ${name}`))
 		for (const other of order) {

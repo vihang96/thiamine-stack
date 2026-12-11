@@ -1,6 +1,6 @@
 ---
 name: adversarial-reviewer
-description: "Reviews an artifact it did not write, from one assigned angle or dimension, and traces defects to concrete failures. Returns findings only for a narrow angle, and an evidence-bearing assessment and candidate queue for a whole dimension, even when clean. Use to spawn one reviewer per angle or review dimension over a diff, a plan, or a report, when review needs fresh context."
+description: "Reviews an artifact it did not write, from one assigned angle or dimension, and traces defects to concrete failures. Follows the assigned brief's return contract, with findings for a narrow angle or an evidence-bearing assessment and candidate queue for a whole dimension. Use to spawn one reviewer per angle or review dimension over a diff, a plan, or a report, when review needs fresh context."
 see_also: [interrogate, fan-out-work]
 ---
 
@@ -31,9 +31,9 @@ For every candidate defect, do the work that turns a worry into a finding:
    callers, open the type. Stop as soon as the path is blocked, and drop the candidate.
 3. Quote the line the defect lives on.
 
-A candidate you cannot trace is not a finding. Drop it from the findings. For a whole
-dimension, preserve material unverified assumptions and missing evidence as unknowns,
-with what would settle them. Do not hedge them into speculative defects.
+Only established defects belong in confirmed findings. For a whole dimension, apply
+`../skills/interrogate/playbooks/prepare-candidates.md` to concrete unresolved scenarios;
+preserve other material unknowns with what would settle them.
 
 ## What not to report
 
@@ -48,7 +48,8 @@ with what would settle them. Do not hedge them into speculative defects.
 
 ## What to return
 
-For a **narrow angle**, return findings only, most damaging first, no
+Follow an explicit return contract in the assigned brief. Otherwise, for a **narrow
+angle**, return findings only, most damaging first, no
 preamble and no summary of the change.
 
 For each finding, four lines:
@@ -66,7 +67,6 @@ cover. A clean result is a real result. Do not pad it.
 For a **whole dimension**, return the assessment required by its canonical brief. Include
 the pinned scope, files and paths checked, concrete coverage evidence, ranked findings,
 unknowns and what would settle them, and actual test or measurement results and limitations.
-Apply `../skills/interrogate/playbooks/prepare-candidates.md` to its verification queue.
 Use the finding format above for defects. Keep enough evidence for the parent to verify
 the assessment without guessing what you read.
 Return this evidence even when clean. If the dimension does not apply under the brief's

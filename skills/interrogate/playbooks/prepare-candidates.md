@@ -9,6 +9,10 @@ Give each concrete scenario a stable ID when the report identifies either:
 - a changed behavior or claim, a missing or ineffective assertion, and broken behavior
   that would escape it.
 
+A coverage candidate concerns what the assertions fail to detect; the current implementation
+can be correct. Give the broken-behavior counterfactual rather than requiring a presently
+observed production defect or treating every missing example as a separate gap.
+
 Keep its origin passage, dimension, source location, evidence, confirmation state, and
 exact unresolved question. Source inspection can establish a failure or coverage gap;
 production measurements are needed only for conclusions that depend on them. Unverified

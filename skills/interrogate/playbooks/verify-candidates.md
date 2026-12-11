@@ -4,6 +4,11 @@ For the final verification task after a diff's requested dimensions or a plan's 
 angles have finished. Review only the supplied candidates against the pinned artifact.
 Keep the reviewed artifact read-only. Do not restart the review workflow.
 
+For a diff candidate, apply its canonical dimension criteria under `dimensions/`. A true
+observation that does not meet those finding criteria is not a confirmed finding. Read
+the complete inventory, original intent, and relevant stage evidence and limits. Reread
+missing sections after tool truncation.
+
 1. Inspect the source or a targeted reproduction for each candidate. Name the reachable
    input or state, the wrong result, and the changed line or artifact passage. A reviewer's
    assertion is evidence to check, not proof. State what would satisfy a retained finding.
@@ -21,6 +26,12 @@ Keep the reviewed artifact read-only. Do not restart the review workflow.
      the reviewed change. Cite it.
    - `duplicate`: the same failure is retained under another confirmed ID, with a fix that
      settles both claims. Name that ID. A shared feature or source location is insufficient.
+
+   Refutation must rule out the alleged mechanism under its stated preconditions. Passing
+   fixtures do not refute uncovered legal states. For state-dependent claims, derive the
+   relevant state/ownership axes from source and check the remaining transitions, using
+   `angles/state-and-ownership.md` for a focused investigation when needed. Scope a
+   refutation to what the evidence actually establishes.
 
    Keep a tracked prior finding's ID when a duplicate group contains it and it remains
    open. Do not silently drop a candidate, invent a new finding, or treat an unsupported

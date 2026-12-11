@@ -12,7 +12,7 @@ import {
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dimensionRoot = resolve(skillRoot, '../interrogate/playbooks/dimensions')
-export const REVIEW_FLOW_VERSION = 2
+export const REVIEW_FLOW_VERSION = 3
 
 function stagePacket(packet, name) {
 	return {
@@ -187,14 +187,24 @@ export async function runReviewFlow({ packet, runDir, prompt, invoke }) {
 		const packetPath = join(directory, 'packet.json')
 		await writeJson(packetPath, scopedPacket)
 		const brief = await readFile(join(dimensionRoot, `${name}.md`), 'utf8')
+		const angleName =
+			name === 'correctness'
+				? 'state-and-ownership'
+				: name === 'tests'
+					? 'claim-to-assertion'
+					: null
+		const anglePath = angleName ? resolve(dimensionRoot, `../angles/${angleName}.md`) : null
+		const angleBrief = anglePath ? await readFile(anglePath, 'utf8') : ''
 		const body = `${prompt}
 
 ASSIGNED REVIEW DIMENSION: ${name}
-Read ${packetPath} and the full pinned pr.diff. Review only ${name}. The other dimensions have separate reviewer processes. Do not run the entire multi-dimension workflow or judge the whole PR.
+Read ${packetPath}, its complete original description, and the full pinned pr.diff. Own the evidence-bearing assessment and candidate queue for ${name}. Read-only helper angles within this dimension are permitted; collect their results before returning. The other dimensions have separate leads. Do not launch them or judge the whole PR. Reread missing sections if a tool truncates an artifact.
 
 ${brief}
 
 ${candidateBrief}
+
+${anglePath ? `Canonical helper angle: ${anglePath}\n\n${angleBrief}` : ''}
 
 Completed stage reports: ${files.length ? files.join(', ') : 'none'}.
 For the supplied schema, reviewed=false means the brief's skip conditions apply; unfinished or inaccessible material requires status=incomplete. Use previousFindings only for the scoped packet.previous.findings and preserve their IDs; an empty list requires []. Give new findings stable lowercase IDs. Use testEvidence and limitations for the brief's test results and limits.
@@ -218,6 +228,7 @@ Read the original packet ${join(runDir, 'packet.json')} and the completed stage 
 
 ${verificationBrief}
 
+Canonical dimension criteria: ${DIMENSIONS.map((name) => `${name}: ${join(dimensionRoot, `${name}.md`)}`).join('; ')}.
 Use candidateDispositions for the saved candidate IDs and previousFindings for the original packet.previous.findings. Use testEvidence and limitations for new verification observations.
 `
 	const { report, outputPath } = await run('verification', body, verificationSchema(schema, packet))
