@@ -8,7 +8,7 @@
 	"reviewTimeoutMinutes": 40,
 	"retentionDays": 7,
 	"blockingEvent": "COMMENT",
-	"timezone": "America/Los_Angeles",
+	"timezone": "UTC",
 	"botLogins": ["coderabbitai", "chatgpt-codex-connector", "dependabot"],
 	"automatedReviewMarkers": [],
 	"repositoryPath": "/absolute/path/to/repository",
