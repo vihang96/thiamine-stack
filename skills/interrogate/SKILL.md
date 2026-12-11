@@ -22,8 +22,8 @@ Three things outrank everything below.
 2. **A finding names a failure.** The input or the state, and the wrong result that follows.
    Without both it is a preference, and preferences do not go in a review.
 
-3. **Rank by what breaks, then stop.** Cut at the point where the next finding would not
-   change what the author does. No findings is a result, and saying so is the review.
+3. **Rank by what breaks.** A finding must change what the author does. Apply the nit
+   budget below; no findings is a valid result.
 
 There are two hatches, and they point in opposite directions. The first is severity: a data
 loss, auth, or corrupt-state defect goes in the review however long the list already is and
@@ -120,6 +120,8 @@ different change. Report the reviewability limit and what would make the review 
 ## The nit budget
 
 Findings are not free. Each one costs a read, a decision, and a reply.
+For an orchestrated review, `playbooks/verify-candidates.md` owns applying this budget
+and deciding the retained set. Delivery preserves those decisions.
 
 - Rank first, cut second. Order by what breaks, then draw the line.
 - Cluster repeats. Five instances of one pattern are one finding, one example, and a count.

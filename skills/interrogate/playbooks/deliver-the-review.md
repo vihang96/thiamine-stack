@@ -3,6 +3,9 @@
 **A finding the author cannot act on is not feedback.** For posting a review, replying with
 one, or handing findings to the agent that wrote the code.
 
+When final verification exists, `verify-candidates.md` owns the finding decisions.
+Delivery changes wording and presentation, not the retained set.
+
 1. Lead with the verdict and the counts, once. Blocking, worth fixing, notes, and the number
    you dropped. A reader who stops after the first three lines should already know whether
    they have work to do.

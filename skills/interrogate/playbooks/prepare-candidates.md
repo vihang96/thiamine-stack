@@ -24,7 +24,8 @@ facts, unsupported worries, and unknowns without a concrete failure path remain 
 Do not invent candidates to fill a quota.
 
 Keep distinct claims and fix conditions separate until verification. Sharing a boundary
-does not establish duplication. Rank and cut after every candidate has a disposition.
+does not establish duplication. `verify-candidates.md` owns final actionability and ranking;
+give it the complete inventory, including candidates a lead left unranked.
 Unresolved material verification prevents completion; missing external facts can remain
 disclosed limitations.
 

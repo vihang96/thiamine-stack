@@ -4,10 +4,17 @@ For the final verification task after a diff's requested dimensions or a plan's 
 angles have finished. Review only the supplied candidates against the pinned artifact.
 Keep the reviewed artifact read-only. Do not restart the review workflow.
 
+This task owns final actionability, severity, ranking, and the retained finding IDs.
+Apply `../SKILL.md`'s finding criteria, severity, and nit budget before confirming a
+candidate. A confirmed finding is an action for the author, including a non-blocking one.
+The parent preserves the confirmed set in the full report; a concise reply can link it.
+If new evidence challenges a decision, resolve it here before delivery.
+
 For a diff candidate, apply its canonical dimension criteria under `dimensions/`. A true
 observation that does not meet those finding criteria is not a confirmed finding. Read
 the complete inventory, original intent, and relevant stage evidence and limits. Reread
 missing sections after tool truncation.
+Apply `prepare-candidates.md` when evaluating coverage claims.
 
 1. Inspect the source or a targeted reproduction for each candidate. Name the reachable
    input or state, the wrong result, and the changed line or artifact passage. A reviewer's
@@ -21,13 +28,15 @@ missing sections after tool truncation.
 
 2. Give every supplied candidate ID exactly one evidence-backed disposition:
 
-   - `confirmed`: the failure is established. Retain the same ID and review dimension.
-   - `refuted`: source or reproduction evidence disproves the failure or its connection to
-     the reviewed change. Cite it.
+   - `confirmed`: the failure and its actionability are established under the applicable
+     criteria. Retain the same ID and review dimension.
+   - `refuted`: evidence rejects the finding claim. Cite the blocked path, missing change
+     connection, or failed canonical finding criterion. Keep true observations distinct
+     from the rejected claim and preserve material background limits separately.
    - `duplicate`: the same failure is retained under another confirmed ID, with a fix that
      settles both claims. Name that ID. A shared feature or source location is insufficient.
 
-   Refutation must rule out the alleged mechanism under its stated preconditions. Passing
+   A mechanism-based refutation must rule it out under its stated preconditions. Passing
    fixtures do not refute uncovered legal states. For state-dependent claims, derive the
    relevant state/ownership axes from source and check the remaining transitions, using
    `angles/state-and-ownership.md` for a focused investigation when needed. Scope a

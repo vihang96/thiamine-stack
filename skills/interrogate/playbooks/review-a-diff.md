@@ -106,7 +106,9 @@ its own assignment.
    verifier results. Preserve the stage assessments, limitations, and actual test evidence;
    the verifier does not rewrite or reproduce them.
 
-7. Rank, cut, and deliver per `deliver-the-review.md`. Open with the head and base reviewed
+7. Deliver the verifier's retained set per `deliver-the-review.md`, preserving every
+   confirmed finding and its ID in the full report. Do not run a second actionability cut.
+   Open with the head and base reviewed
    and a table with a row for each dimension. Distinguish reviewed, skipped with reason,
    and not requested. Summarize the evidence and limitations, not just finding counts.
    Then report findings in rank order, verified dismissals, material unknowns, and what

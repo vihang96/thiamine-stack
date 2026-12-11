@@ -67,10 +67,6 @@ large for one context, or assigns independent angles to a plan or design.
    by its canonical brief. An angle's clean result cannot certify its whole dimension,
    and a dimension cannot certify another one. Preserve uncovered paths and unknowns.
 
-8. Apply lead judgment after final verification. Sort into blocking, worth fixing, note,
-   and dropped per `SKILL.md`. Rank by the failure's impact; independent agreement is
-   supporting evidence, not a severity rule.
-
 **Reply:** the angles and who ran them, the combined candidates and evidence, apparent
 duplicates, and what no angle covered. For a standalone review, also return the final
 verification results and ranked findings. For a PR dimension, return the combined result

@@ -12,7 +12,7 @@ import {
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dimensionRoot = resolve(skillRoot, '../interrogate/playbooks/dimensions')
-export const REVIEW_FLOW_VERSION = 3
+export const REVIEW_FLOW_VERSION = 4
 
 function stagePacket(packet, name) {
 	return {
@@ -228,6 +228,8 @@ Read the original packet ${join(runDir, 'packet.json')} and the completed stage 
 
 ${verificationBrief}
 
+Canonical finding and severity criteria: ${resolve(dimensionRoot, '../../SKILL.md')}.
+Coverage candidate protocol: ${resolve(dimensionRoot, '../prepare-candidates.md')}.
 Canonical dimension criteria: ${DIMENSIONS.map((name) => `${name}: ${join(dimensionRoot, `${name}.md`)}`).join('; ')}.
 Use candidateDispositions for the saved candidate IDs and previousFindings for the original packet.previous.findings. Use testEvidence and limitations for new verification observations.
 `

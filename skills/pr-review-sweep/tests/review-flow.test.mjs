@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, test } from 'node:test'
 import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
 import { runReviewer } from '../scripts/watcher.mjs'
+import { reviewBody } from '../scripts/core.mjs'
 
 const exec = promisify(execFile)
 const dimensions = ['correctness', 'organization', 'tests', 'performance']
@@ -276,6 +278,38 @@ test('reviewer runs four scoped reviews in order before verification and retains
 	assert.equal((await readdir(f.runDir)).includes('scratch'), false)
 })
 
+test('confirmed nonblocking coverage findings survive assembly and delivery without runtime findings', async () => {
+	const f = await fixture()
+	f.reports.correctness.dimensions[0].assessment = 'The changed behavior is correct at this head.'
+	f.reports.tests.findings = [
+		['reject-invalid-receipts', 'Reject invalid receipts before publication'],
+		['rollback-publication', 'Assert rollback after a partial publication'],
+		['release-reservations', 'Assert reservation release after cancellation'],
+	].map(([id, title]) => ({
+		...finding('tests', `tests-${id}`),
+		title,
+		blocking: false,
+		failure: `Removing ${id} behavior would still pass the existing assertions.`,
+		fixCondition: `Add an assertion that rejects the ${id} counterfactual.`,
+	}))
+	const final = verification(f.reports)
+	const result = await f.run({ final })
+	assert.deepEqual(result.findings, final.findings)
+	assert.equal(result.findings.length, 3)
+	const body = reviewBody(
+		{ ...f.packet.pr, base: { ...f.packet.pr.base, repo: { full_name: 'Org/repo' } } },
+		'coverage-retention',
+		result,
+		{},
+	)
+	assert.match(body, /^No blocking findings\./)
+	for (const item of result.findings) {
+		assert.ok(body.includes(item.title))
+		assert.ok(body.includes(item.failure))
+		assert.ok(body.includes(item.fixCondition))
+	}
+})
+
 test('each reviewer subprocess receives only its canonical brief exactly once', async () => {
 	const candidateBrief = await readFile(
 		new URL('../../interrogate/playbooks/prepare-candidates.md', import.meta.url),
@@ -313,6 +347,13 @@ test('each reviewer subprocess receives only its canonical brief exactly once', 
 	await f.run()
 	for (const name of order) {
 		const { prompt } = await f.received(name)
+		if (name === 'verification') {
+			for (const path of [
+				'../../interrogate/SKILL.md',
+				'../../interrogate/playbooks/prepare-candidates.md',
+			])
+				assert.ok(prompt.includes(fileURLToPath(new URL(path, import.meta.url))))
+		}
 		assert.equal(prompt.split(candidateBrief).length - 1, name === 'verification' ? 0 : 1)
 		for (const [owner, angleBrief] of angleBriefs)
 			assert.equal(prompt.split(angleBrief).length - 1, name === owner ? 1 : 0)
