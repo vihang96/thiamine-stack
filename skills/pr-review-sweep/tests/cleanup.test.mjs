@@ -20,6 +20,14 @@ async function fixture() {
 	return root
 }
 
+test('fast commands finish their process marker before the next command starts', async () => {
+	const root = await fixture()
+	const pidPath = join(root, 'reviewer-process.json')
+	for (let index = 0; index < 30; index++) await command('/usr/bin/true', [], { pidPath })
+	assert.ok(Number.isSafeInteger(JSON.parse(await readFile(pidPath, 'utf8')).pid))
+	assert.deepEqual(await readdir(root), ['reviewer-process.json'])
+})
+
 for (const outcome of ['success', 'failure', 'timeout']) {
 	test(`reviewer removes all scratch after ${outcome} and preserves evidence`, async () => {
 		const root = await fixture()
@@ -44,15 +52,31 @@ for (const outcome of ['success', 'failure', 'timeout']) {
 		await writeFile(
 			codex,
 			`#!/usr/bin/env node
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 const args = process.argv.slice(2);
 const dir = args[args.indexOf('--add-dir') + 1];
 await mkdir(join(dir, 'scratch', 'cache'), { recursive: true });
 await mkdir(join(dir, 'evidence'), { recursive: true });
 await writeFile(join(dir, 'scratch', 'cache', 'snapshot'), 'temporary');
 await writeFile(join(dir, 'evidence', 'repro.log'), 'retained evidence');
-await writeFile(args[args.indexOf('--output-last-message') + 1], '{}');
+const output = args[args.indexOf('--output-last-message') + 1];
+const name = basename(dirname(output));
+const names = ['correctness', 'organization', 'tests', 'performance'];
+const dimensions = name === 'verification'
+  ? (await Promise.all(names.map(async (item) => JSON.parse(await readFile(join(dir, 'stages', item, 'review.json'), 'utf8'))))).flatMap((item) => item.dimensions)
+  : [{ name, reviewed: true, assessment: 'Reviewed the empty fixture.', evidence: ['The pinned fixture has no changed files.'] }];
+const report = {
+  status: 'complete', headSha: '${sha}', baseSha: '${sha}', allMaterialHunksReviewed: true,
+  summary: 'Reviewed fixture.', dimensions, findings: [], previousFindings: [],
+  testEvidence: [], limitations: ['Tests are unnecessary for the empty fixture.'],
+  ...(name === 'verification' ? { candidateDispositions: [] } : {}),
+};
+if (name === 'verification') {
+  delete report.dimensions;
+  delete report.allMaterialHunksReviewed;
+}
+await writeFile(output, JSON.stringify(report));
 ${outcome === 'timeout' ? 'setInterval(() => {}, 1000);' : `process.exitCode = ${outcome === 'success' ? 0 : 1};`}
 `,
 		)
@@ -75,7 +99,7 @@ ${outcome === 'timeout' ? 'setInterval(() => {}, 1000);' : `process.exitCode = $
 					codexPath: codex,
 					reviewTimeoutMinutes: outcome === 'timeout' ? 1 / 60 : 1,
 				},
-				{ pr: { number: 1, head: { sha }, base: { sha } } },
+				{ pr: { number: 1, head: { sha }, base: { sha } }, files: [] },
 				runDir,
 			)
 			if (outcome === 'success') await review

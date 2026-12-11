@@ -122,6 +122,21 @@ node scripts/watcher.mjs once --config "$PR_SWEEP_CONFIG"
 
 An immediate manual sweep can publish. It bypasses the daily limit and lid check.
 
+## Replay a saved review without publication
+
+Use a saved `packet.json` to test the review flow against its original head and base.
+Choose an output directory that does not exist:
+
+```sh
+node scripts/replay-review.mjs "$PR_SWEEP_CONFIG" /path/to/packet.json /path/to/new-run
+```
+
+The command runs the same four reviewers and verifier as the watcher. It saves stage
+artifacts and the combined `review.json`, then removes scratch. It does not call the
+publisher or update watcher state. Inspect each stage's evidence and limitations before
+comparing its findings with a known result. A replay uses the configured Codex account
+and incurs the same model calls as a review.
+
 ## Stop scheduled sweeps
 
 ```sh

@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: "Reviews an artifact somebody else produced, a human or an agent, and returns feedback precise enough to act on: a plan, a design, a diff, a pull request, or an agent's report. Decides what earns a finding, ranks what is left, stops before the nits, and says plainly when there is nothing to report. Use when reviewing a PR or a diff before merging, including on correctness, side effects, code organization, test coverage, or performance, when rereviewing a PR's new head, when asked to critique or stress test a plan, before handing your own design, plan or contract to reviewers, when checking whether an agent's work is what it claims, and for review this, tear this apart, or find the blind spots."
+description: "Reviews a plan, design, diff, pull request, or agent report and returns actionable findings. Orchestrates PR reviews across correctness, organization, tests, and performance, or the dimensions explicitly requested. Use for review this PR, rereview a new head, critique or stress test a plan, review a design before sharing it, check an agent's work, tear this apart, or find the blind spots."
 owns: "judging an artifact, someone else's or your own before it goes to reviewers, and the feedback that goes back"
 see_also: [fan-out-work, branch-to-pr, post-implementation, pre-implementation, unslop-prose, technical-writing, adversarial-reviewer, pr-review-sweep]
 ---
@@ -22,8 +22,8 @@ Three things outrank everything below.
 2. **A finding names a failure.** The input or the state, and the wrong result that follows.
    Without both it is a preference, and preferences do not go in a review.
 
-3. **Rank by what breaks, then stop.** Cut at the point where the next finding would not
-   change what the author does. No findings is a result, and saying so is the review.
+3. **Rank by what breaks.** A finding must change what the author does. Apply the nit
+   budget below; no findings is a valid result.
 
 There are two hatches, and they point in opposite directions. The first is severity: a data
 loss, auth, or corrupt-state defect goes in the review however long the list already is and
@@ -32,11 +32,12 @@ that cannot be undone by a second pass. The second is size, below.
 
 ## Scale to the change
 
-Most reviews are one pass. Read the diff, read the enclosing function, say what you found.
-Everything below this section is for the changes that earn it, and running it on a rename
-produces a verdict longer than the change, which is its own kind of noise.
+Every PR review, including a small PR and every rereview, follows
+`playbooks/review-a-diff.md`. That playbook owns orchestration, stage evidence, and final
+verification. An assigned dimension reviewer executes its brief and returns its result;
+it does not orchestrate the review.
 
-Take the short path when all three hold:
+Take the short path only for a non-PR diff when all three hold:
 
 - **Small and one concern**, readable in a sitting without a map.
 - **Reversible.** A revert puts things back. No migration, no deploy ordering, no data
@@ -59,10 +60,7 @@ because that is the only thing separating a short review from a skipped one.
 - Generated files or a lockfile edited by hand.
 
 A one-line change to any of these is where the expensive defects live, and being small is
-why nobody looks. A diff that touches one gets `playbooks/review-a-diff.md` in full,
-including its diff review and running the touched test. When a checkout exists, writing
-"I did not run the tests" in the review does not replace running them. `fan-out-work` makes the same argument about its own floor in
-`Serial first`, from the other side: below the floor the machinery loses to a plain pass.
+why nobody looks. A diff that touches one gets `playbooks/review-a-diff.md` in full.
 
 The floor is a starting guess, not a commitment. If the short path turns up anything you
 cannot trace inside the file in front of you, stop and take the long path.
@@ -89,40 +87,15 @@ feedback on it.
 - `fan-out-work` owns parallel subagents in general. Interrogation is one of its read-only
   shapes, and `playbooks/fan-out-reviewers.md` covers only what is specific to reviewing.
 
-## Use the harness's diff review, do not rebuild it
-
-Claude Code ships a `code-review` skill that already does the bug hunt well. It fans out
-across a line-by-line diff scan, a removed-behaviour audit, a cross-file caller trace,
-language pitfalls, and wrapper correctness, then puts every candidate past a separate
-verifier that returns confirmed, plausible, or refuted, and drops the refuted ones. It also
-covers reuse, simplification, efficiency, altitude, and `CLAUDE.md` conventions, scales its
-own breadth with the effort level, and can post findings inline with `--comment`.
-
-Run it during the correctness dimension in `playbooks/review-a-diff.md`. Take its output as
-that dimension's candidate list, not as the review. Writing a second
-line-level bug hunter here would be exactly the second answer that `consistency` exists to
-prevent.
-
-Four things it does not do, which is what the rest of this skill is for.
-
-- Anything that is not a diff. A plan, a design, a spec, an agent's report.
-- Whether the change is the right change. It reviews the diff against no stated intent.
-- Whether the author's claims are true. "Tested against staging" is a claim, not evidence.
-- The verdict and the delivery. What blocks, what to say, and whether to approve.
-
-Codex and Cursor ship no equivalent, so there run the angles yourself per
-`playbooks/fan-out-reviewers.md`. Say which of the two happened, because a single-pass
-review and a verified fan-out are not the same evidence and should not read the same.
-
 ## What earns a finding
 
 - **A failure path you traced.** "This could be nil" is a finding once you name the caller
   that passes nil. Until then it is a worry.
 - **Reachable in this artifact.** A defect behind a flag nobody sets, or on a branch the
   types exclude, is at most a note.
-- **Caused by this change.** A pre-existing defect inside a function the diff touches is in
-  scope, because the change re-exposes it. The same defect three files away is a different
-  pull request, and saying so is better than smuggling it in.
+- **Connected to this change.** For a diff, apply the base comparison in
+  `playbooks/verify-candidates.md`. Touching a function alone does not make its existing
+  defects part of this change.
 - **Not a machine's job.** Imports, types, formatting, and failing tests come back from the
   compiler, the linter, and CI with better precision than you have.
 - **Quotable, when it is a convention.** Name the file and quote the line that the change
@@ -140,16 +113,15 @@ review and a verified fan-out are not the same evidence and should not read the 
 | `note` | true, cheap to say, costs nothing if ignored | one line, grouped with the others, no thread each |
 | `dropped` | everything else | the count, not the contents |
 
-Two calibrations. A blocking list should be fixable in one sitting; past roughly five items
-you are not filtering, or the change is too big and the useful review is to say that
-instead. And a diff that is unreviewable is a finding of its own: a refactor and a feature
-travelling together, a generated file mixed into hand-written code, a description that
-describes a different change. Report that first, because bug-hunting inside it is wasted
-work.
+A diff that is unreviewable is a finding of its own: a refactor and a feature travelling
+together, a generated file mixed into hand-written code, or a description that describes a
+different change. Report the reviewability limit and what would make the review possible.
 
 ## The nit budget
 
 Findings are not free. Each one costs a read, a decision, and a reply.
+For an orchestrated review, `playbooks/verify-candidates.md` owns applying this budget
+and deciding the retained set. Delivery preserves those decisions.
 
 - Rank first, cut second. Order by what breaks, then draw the line.
 - Cluster repeats. Five instances of one pattern are one finding, one example, and a count.
@@ -194,7 +166,9 @@ Load the one that matches the diff rather than re-deriving its criteria here.
 | --- | --- |
 | A plan, design, spec, or RFC, before any code exists | `playbooks/review-a-plan.md` |
 | A diff, a branch, or a pull request, reviewed on correctness, code organization, test coverage, and performance, and every rereview of a new head | `playbooks/review-a-diff.md` |
-| The stakes justify more than one pass, or the harness has no diff review | `playbooks/fan-out-reviewers.md` |
+| A review dimension needs several angles, or a plan needs independent reviewers | `playbooks/fan-out-reviewers.md` |
+| A dimension report needs a complete candidate inventory before verification | `playbooks/prepare-candidates.md` |
+| All requested review stages have finished and candidates need final verification | `playbooks/verify-candidates.md` |
 | The artifact asserts things: a PR description, an agent's report, a test plan | `playbooks/audit-the-claims.md` |
 | Findings exist and have to reach the author | `playbooks/deliver-the-review.md` |
 
@@ -226,11 +200,10 @@ After ranking and cutting:
 > **note**, 2. Test names diverge from the convention in the same directory (7), and
 > `parse_window` reparses one string per loop iteration at `window.py:71` (10).
 >
-> **dropped**, 4. Style and naming preferences with no cost named.
+> **dropped**, 5. Style and naming preferences with no cost named.
 
 Findings 4, 5, 6, 8, and 11 are dropped because nobody named what they cost. Finding 2
-collapsed into 1, and the fact that two independent angles found it is why it is above the
-notes rather than among them. Finding 9 was last in the raw list and is first here, because
+collapsed into 1. Finding 9 was last in the raw list and is first here, because
 ranking is by what breaks and not by the order the reviewers happened to return.
 
 ## Review checklist
@@ -244,5 +217,5 @@ Run this against your own review, before it goes out.
 5. For each finding, would the author know what to do next?
 6. Did you say what you did not check?
 7. If everything you found is a nit, did you say the artifact is fine?
-8. Was the review proportionate? A small, reversible change should have cost the author two
-   sentences, not a verdict block.
+8. For a PR, did you complete `playbooks/review-a-diff.md` and preserve every material unknown?
+9. Was the review proportionate? A small, reversible non-PR diff can take the short path.

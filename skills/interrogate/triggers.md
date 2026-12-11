@@ -11,7 +11,8 @@ Prompts that must load this skill, and near-misses that must not.
 - check the test coverage, property and integration tests where needed
 - is the implementation bounded and performant
 - re-review the PR on the new head along the four dimensions
-- quick look at this one-liner before I merge it
+- review this one-line PR, using the full workflow with evidence for any skipped dimension
+- quick look at this small reversible uncommitted diff
 - can you look over what the agent just wrote before I merge it
 - here is the plan, tear it apart
 - stress test this design and find the blind spots
@@ -37,12 +38,11 @@ Prompts that must load this skill, and near-misses that must not.
 
 ## Fires alongside fan-out-work
 
-Whenever review is spread across parallel reviewers. That skill owns the cut, the brief, and
-the drain. This one owns what a reviewer is looking for, which findings survive, and how the
-result reaches the author. The overlap is deliberate and named in both `## Scope` sections.
+Whenever one dimension is spread across parallel reviewers. That skill owns the cut,
+brief, and drain. `playbooks/review-a-diff.md` owns PR orchestration, and
+`playbooks/fan-out-reviewers.md` owns the review-specific split.
 
 ## Fires alongside the harness's own diff review
 
-On any diff, in Claude Code. The built-in review is the bug hunt and runs first; this skill
-supplies the intent, the claims, the ranking, and the verdict it does not produce. A review
-that ran only one of the two says which.
+When a harness supplies a diff review, use it within the workflow in
+`playbooks/review-a-diff.md`.
