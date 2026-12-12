@@ -74,7 +74,18 @@ function verificationSchema(schema, packet) {
 	return scopePacketSchema(result, packet)
 }
 
+function carryStillOpen(report, packet) {
+	if (!Array.isArray(report.findings) || !Array.isArray(report.previousFindings)) return
+	const listed = new Set(report.findings.map((item) => item.id))
+	for (const item of report.previousFindings) {
+		const prior = packet.previous?.findings.find((finding) => finding.id === item.id)
+		if (item.status === 'still_open' && prior && !listed.has(item.id))
+			report.findings.push({ ...prior, verified: false })
+	}
+}
+
 function validateStage(report, packet, name) {
+	carryStillOpen(report, packet)
 	validateDimensionReport(report, packet, name)
 	const dimension = report.dimensions[0]
 	if (
