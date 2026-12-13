@@ -764,6 +764,28 @@ test('prior findings are routed by dimension and keep their IDs when still open'
 	}
 })
 
+test('a stage that marks a prior finding still open without relisting it keeps it as a candidate', async () => {
+	const prior = finding('correctness', 'prior-retry-state')
+	const f = await fixture({ previous: [prior] })
+	f.reports.correctness.findings = []
+	f.reports.correctness.previousFindings[0].status = 'still_open'
+	const final = verification(f.reports)
+	final.findings = [prior]
+	final.candidateDispositions = [
+		{ id: prior.id, status: 'confirmed', evidence: 'Reproduced on the new head.', duplicateOf: null },
+	]
+	const result = await f.run({ final })
+	const stored = JSON.parse(await readFile(join(f.runDir, 'stages', 'correctness', 'review.json'), 'utf8'))
+	assert.deepEqual(
+		stored.findings.map((item) => [item.id, item.verified]),
+		[[prior.id, false]],
+	)
+	assert.deepEqual(
+		result.findings.map((item) => item.id),
+		[prior.id],
+	)
+})
+
 test('a discussion-only ID cannot be reported as a tracked prior finding', async () => {
 	const f = await fixture({
 		discussion: [{ id: 1, body: 'Earlier concern: discussion-only', user: { login: 'author' } }],
