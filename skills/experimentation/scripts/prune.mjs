@@ -72,8 +72,8 @@ const guards = metrics.filter((m) => m.role === 'guard')
 const better = (a, b, direction) => (direction === 'lower' ? a < b : a > b)
 const worse = (a, b, direction) => better(b, a, direction)
 
-const num = (s) => (s === '' || !Number.isFinite(Number(s)) ? null : Number(s))
-const parseGuards = (cell) =>
+const num = (s) => (!s?.trim() || !Number.isFinite(Number(s)) ? null : Number(s))
+const parseGuards = (cell = '') =>
 	Object.fromEntries(
 		cell
 			.split(';')
@@ -126,25 +126,31 @@ if (byCategory.size === 1 && attempts.length >= STRIKES) {
 // ---------------------------------------------------------------- guard breaches
 out.push('', 'GUARDS ON ACCEPTED ATTEMPTS')
 const breaches = []
+const missing = []
 for (const a of kept) {
 	const values = parseGuards(a.guards)
 	for (const g of guards) {
 		const v = values[g.name]
 		const floor = num(g.threshold)
-		if (v === null || floor === null) continue
+		if (!Number.isFinite(v) || floor === null) {
+			missing.push({ id: a.id, guard: g.name })
+			continue
+		}
 		if (worse(v, floor, g.direction)) breaches.push({ id: a.id, guard: g.name, v, floor })
 	}
 }
 for (const b of breaches) {
 	out.push(`  BREACH attempt ${b.id}: ${b.guard} = ${b.v}, floor ${b.floor}. Accepted anyway.`)
 }
+for (const { id, guard } of missing)
+	out.push('  MISSING attempt ' + id + ': ' + guard + ' requires a measurement and threshold')
 const unmeasured = guards
-	.filter((g) => !kept.some((a) => parseGuards(a.guards)[g.name] !== undefined))
+	.filter((g) => !kept.some((a) => Number.isFinite(parseGuards(a.guards)[g.name])))
 	.map((g) => g.name)
 if (unmeasured.length) {
 	out.push(`  NEVER MEASURED on any accepted attempt: ${unmeasured.join(', ')}`)
 }
-if (!breaches.length && !unmeasured.length)
+if (kept.length && !missing.length && !breaches.length && !unmeasured.length)
 	out.push('  every accepted attempt is inside its floors')
 
 // ---------------------------------------------------------------- banked regressions
@@ -152,6 +158,8 @@ if (!breaches.length && !unmeasured.length)
 // on the objective. When it is, either a regression was banked or two parallel variants are
 // both still live and one of them is dominated.
 out.push('', 'ACCEPTED PROGRESSION')
+for (const a of kept)
+	if (num(a.after) === null) out.push('  MISSING attempt ' + a.id + ': ' + objective.name)
 const withAfter = kept
 	.map((a) => ({ id: a.id, after: num(a.after) }))
 	.filter((a) => a.after !== null)
@@ -176,9 +184,9 @@ if (withAfter.length) {
 	const target = num(objective.threshold)
 	out.push(
 		`  ${objective.name}: ${first.after} -> ${last.after} over ${withAfter.length} accepted` +
-			(target === null
+			(target === null || num(kept.at(-1).after) === null
 				? ''
-				: `, target ${target} ${better(last.after, target, objective.direction) ? 'met on this set' : 'not met'}`),
+				: `, target ${target} ${!worse(last.after, target, objective.direction) ? 'met on this set' : 'not met'}`),
 	)
 }
 if (!regressions.length && withAfter.length > 1) out.push('  monotonic, nothing banked backwards')
