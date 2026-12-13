@@ -2,39 +2,15 @@
 name: signal-to-task
 description: "Carries a signal from a running system to a disposition: an alert, a crash group, a trace or a profile, a slow endpoint, a failed run, a complaint in a channel, a ticket nobody has read. Reduces it to one claim with evidence, diagnoses it from a capture or a live process, decides whether it earns work, and files the task or drops it on the record. Use when triaging an error queue or an inbox of feedback, when asked why production is slow or leaking, when a trace or heap snapshot needs reading, when an infra error nobody sees needs a home, and for what should we do about this."
 owns: "an unsolicited signal from a running system, from arrival to disposition"
-see_also: [pre-implementation, interrogate, branch-to-pr, experimentation, handoff, fan-out-work, curator, unslop-prose, pr-review-sweep]
+see_also: [factory, pre-implementation, interrogate, branch-to-pr, experimentation, handoff, fan-out-work, curator, unslop-prose, pr-review-sweep]
 ---
 
 # Signal to task
 
-A queue of signals is not a list of tasks. Errors, alerts, traces, failed runs, and
-complaints arrive from systems nobody was watching, in volumes nobody can read, and two
-things go wrong from there.
-
-Nothing leaves. The same four thousand events get re-read every week, each sweep starting
-from zero, and the item that mattered was on page nine both times. Or everything leaves as a
-ticket, and the backlog fills with `investigate slow endpoint`, each one handing the reading
-back to whoever picks it up.
-
-This skill owns arrival to disposition. It ends when every signal you looked at has a
-verdict on a record, and the ones that earned work are tasks a stranger to the system can
-act on.
-
-PR review queues belong to `pr-review-sweep`, which discovers unreviewed changes and
-follows their fixes. This skill owns operational signals and their disposition.
-
-## If it is on fire, this is the wrong skill
-
-An active incident is mitigation work: roll back, fail over, shed load, stop the bleeding.
-Do that, and triage what is left afterwards. A skill that tells you to fingerprint a queue
-while checkout is down is one you learn to skip when it matters.
+Give every signal a recorded verdict. Use `pr-review-sweep` for PR review queues.
+For an active incident, prioritize authorized mitigation and triage afterwards.
 
 ## Scale to the queue
-
-One error somebody hands you is not a queue. Fingerprinting it, opening a ledger and writing
-a verdict row costs more than reading the stack trace and fixing it. A skill that demands the
-machinery for a single item is one people route around when the queue is real, and then it is
-not there for the case it was written for.
 
 Take the short path when all three hold:
 
@@ -44,28 +20,13 @@ Take the short path when all three hold:
 - **No schedule.** Nothing will re-read this source unattended, so there is nothing for a
   fingerprint or a watermark to make safe.
 
-The short path is: say what it is, say what it costs to leave, and either fix it or file it
+The short path is: say what it is, say what it costs to leave, and either fix it through `factory` when authorized or file it
 with the evidence. `playbooks/file-the-task.md` still applies to the words, because the task
 is read by a stranger either way.
 
 Two things never scale down. A signal going to a tracker on a schedule gets a fingerprint,
 because filing twice is the failure that reaches other people. And a drop counts only once
 written down, or the next look pays for it again.
-
-## Three rules that outrank the rest
-
-**Every signal leaves with a verdict.** Including the boring ones, and including the ones
-you drop. An item with no verdict is not a decision deferred, it is a decision the next
-sweep has to make again at full price. The record is what makes the queue shrink.
-
-**Volume is not severity.** Four thousand events from one retry loop are one item. One
-event that wrote a row into the wrong tenant is the top item. Count to size it. Rank by what it costs to
-leave.
-
-**A task carries the evidence or it is not a task.** The claim, the artifact, the source
-location, the fingerprint. And the words are for someone who has never seen this code:
-short sentences, plain nouns, no internal shorthand. `playbooks/file-the-task.md` owns that,
-and it is the half of triage most often skipped.
 
 ## Scope
 
@@ -101,7 +62,7 @@ behind is a feeling.
 
 | Verdict | When | What leaves |
 | --- | --- | --- |
-| `fix now` | shipped behaviour is broken, data is at risk, or the fix takes less time than writing the task would | a change, via `pre-implementation` then `branch-to-pr` |
+| `fix now` | shipped behaviour is broken, data is at risk, or the fix takes less time than writing the task would | a change, through `factory` when authorized |
 | `file` | real, ours, worth someone's day, but not this hour | a task carrying the evidence |
 | `merge` | the same fingerprint as an item already open | a note on that item with the new count and window, and nothing new filed |
 | `watch` | real, below the bar, or self-healing | a trip condition and a re-check date in the ledger |
@@ -174,17 +135,6 @@ halfway and advanced first has dropped everything it had not read, and nothing s
 
 6. **Advance the watermark and report the delta.** What is new since last time, what
    changed verdict, and what you did not reach. Not a re-listing of the queue.
-
-## Playbooks
-
-| Situation | Playbook |
-| --- | --- |
-| A recurring sweep of a source, and what to pull from each kind | `playbooks/standing-sweep.md` |
-| Thousands of events, or a queue nobody has read | `playbooks/cluster-the-queue.md` |
-| A capture exists: a profile, a trace, a heap snapshot, a log bundle | `playbooks/trace-forensics.md` |
-| The process is up and doing it now | `playbooks/runtime-forensics.md` |
-| Items are diagnosed and need verdicts | `playbooks/route-it.md` |
-| A verdict has to become a task, a merge note, or a row | `playbooks/file-the-task.md` |
 
 ## Verify
 

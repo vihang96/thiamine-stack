@@ -85,16 +85,6 @@ concurrency control.
 5. **Converge.** Check the union for duplication and contradiction, land in dependency
    order, and verify the integrated result, per `playbooks/converge.md`.
 
-## Playbooks
-
-| Situation | Playbook |
-| --- | --- |
-| Deciding whether the work splits, and into how many lanes | `playbooks/cut-the-work.md` |
-| Writing what a lane is told, before spawning it | `playbooks/write-a-brief.md` |
-| Lanes are running, and results are arriving | `playbooks/drain-and-track.md` |
-| Lanes have finished, and the pieces have to add up | `playbooks/converge.md` |
-| Investigating, reviewing, or searching in parallel, with no writes | `playbooks/read-fanout.md` |
-
 ## Verify
 
 A fan-out is finished when every lane has a verdict from something that did not write the

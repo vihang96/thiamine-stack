@@ -117,14 +117,6 @@ where waiting beats starting.
 6. **Retire your entry when the work lands.** Delete it with the branch. An announcement
    that outlives its work makes every future overlap check wrong.
 
-## Playbooks
-
-| Situation | Playbook |
-| --- | --- |
-| About to start, and something else may be in flight | `playbooks/declare-and-discover.md` |
-| Something else is in flight and you need to decide | `playbooks/judge-the-overlap.md` |
-| The work has to wait for another change to land | `playbooks/wait-for-a-predicate.md` |
-
 ## Verify
 
 You have done this correctly when `scripts/lanes.sh` shows your unit, the route you took is

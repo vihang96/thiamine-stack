@@ -7,9 +7,9 @@ project: `readlink -f` this file, or read the `@` import line that pulled it in.
 
 ## Scope
 
-- Build what was asked. Nothing adjacent, nothing anticipatory.
+- For a bug to fix, a usability goal, a feature outcome or a readiness evaluation, use `factory`.
 - A request that names a solution still has a problem behind it. State that first.
-- Out-of-scope work needs agreement first.
+- Build only what was asked. Get agreement before extending scope.
 - Ambiguous scope takes the narrowest reading. Name the wider one you did not take.
 - Leave a discovered problem as a stated observation, not an unrequested fix.
 
