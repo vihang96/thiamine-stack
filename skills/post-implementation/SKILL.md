@@ -7,18 +7,7 @@ see_also: [branch-to-pr, pre-implementation, interrogate]
 
 # Post-implementation
 
-An agent can produce a change nobody understands. It passes review because it looks
-plausible, and the cost arrives later when it breaks and the person who owns it cannot say
-what it was supposed to do.
-
-This skill closes that gap. It runs after the code is written and before it lands, and it
-ends when the person whose name is on the change can explain it and agrees with it.
-
 ## When there is no gap to close
-
-The walkthrough exists to close the gap between the change and what its owner understands.
-Where there is no gap, running the full pass spends their attention on a change they
-specified themselves.
 
 Skip to a single sentence when all three hold:
 
@@ -36,10 +25,6 @@ the diff, since they are the one review will ask. And anything outward-facing go
 `playbooks/socialize.md`, which cannot be taken back once sent.
 
 ## Explain, do not quiz
-
-Testing recall is the wrong instrument. "Do you understand the retry logic" is
-condescending, and an answer either way tells you nothing about whether the change is what
-they wanted.
 
 Present the decisions instead. "We chose a nullable column over a separate table, because
 one policy per workspace made the join not worth it. Is that right?" That is answerable, it

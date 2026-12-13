@@ -491,6 +491,19 @@ for (const name of skillNames) {
 	const soft = asList(fm.see_also)
 	checkDeps(rel, body, declared, path.join(ROOT, 'skills', name), soft)
 
+	const table = body.match(/^## Playbooks\s*\n((?:\|[^\n]+\n?)+)/m)
+	if (table) {
+		const links = captures(table[1], /`(playbooks\/[^\s`]+\.md)`/g)
+		const rest = body.replace(table[0], '')
+		if (links.size > 1 && [...links].every((link) => rest.includes('`' + link + '`'))) {
+			warn(
+				rel,
+				`all ${links.size} playbook routes also appear outside the table`,
+				'keep each distinct trigger with its procedure and remove the repeated index',
+			)
+		}
+	}
+
 	// distinctive quoted or backticked examples, used for the overlap check below
 	const quoted = new RegExp(`"([^"\\n]{${MIN_EXAMPLE_LEN},80})"`, 'g')
 	const coded = new RegExp('`([^`\\n]{' + MIN_EXAMPLE_LEN + ',80})`', 'g')
