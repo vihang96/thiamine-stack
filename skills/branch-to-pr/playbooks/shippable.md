@@ -52,6 +52,14 @@ on, and stops there.
    was already tested. They do not say the change works, and no reviewer can tell the
    difference from the outside.
 
+   If completion or cancellation deletes the test environment or its records, inspect that
+   cleanup before starting. Choose a location that survives both test teardown and workspace
+   cleanup. Save timestamped status transitions and relevant diagnostics there as the run
+   progresses. A final query after cleanup cannot recover deleted rows, and overwriting the
+   latest snapshot loses earlier attempts. Capture the terminal result before teardown when
+   possible. After cleanup, open the saved history and confirm it still explains failures and
+   retries, then link it with the verification result.
+
 6. Say what you are not sure about. A reviewer who knows where you are uncertain reviews
    that part properly. One who is told everything is fine reviews nothing properly.
 
